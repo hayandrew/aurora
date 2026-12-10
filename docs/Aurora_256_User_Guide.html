@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Aurora 256 — Wall LED Visualizer User Guide</title>
+<style>
+  @page {
+    size: letter;
+    margin: 0;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  :root {
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --surface: #f8fafc;
+    --dark-bg: #0b1120;
+    --dark-card: #131c31;
+    --violet: #7c3aed;
+    --indigo: #4f46e5;
+    --cyan: #0891b2;
+    --cyan-bright: #22d3ee;
+    --emerald: #059669;
+    --amber: #d97706;
+    --rose: #e11d48;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 9.6pt;
+    line-height: 1.44;
+  }
+
+  .page {
+    width: 8.5in;
+    height: 11in;
+    padding: 0.52in 0.58in 0.48in 0.58in;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    display: flex;
+    flex-direction: column;
+  }
+  .page:last-child {
+    page-break-after: auto;
+  }
+
+  /* Running Header / Footer */
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 1.5px solid var(--border);
+  }
+  .page-header-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 10.5pt;
+    letter-spacing: 0.6px;
+    color: var(--ink);
+  }
+  .page-header-section {
+    font-size: 8.5pt;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .page-footer {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8pt;
+    color: var(--muted);
+  }
+
+  /* Hero Banner (Page 1) */
+  .hero {
+    background: linear-gradient(135deg, #0b1120 0%, #151e38 58%, #0c2638 100%);
+    color: #f8fafc;
+    border-radius: 14px;
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-left {
+    flex: 1;
+  }
+  .hero-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .hero-title {
+    font-size: 24pt;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    margin: 0;
+    color: #f8fafc;
+  }
+  .hero-sub {
+    font-size: 10.8pt;
+    font-weight: 600;
+    color: #e2e8f0;
+    margin: 0 0 8px 0;
+  }
+  .hero-desc {
+    font-size: 8.8pt;
+    color: #cbd5e1;
+    margin: 0 0 12px 0;
+    max-width: 4.5in;
+  }
+  .spec-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .spec-pill {
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.16);
+    color: #e0f2fe;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 7.6pt;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+
+  /* Section Headings */
+  h2.section-h {
+    font-size: 13pt;
+    font-weight: 800;
+    color: var(--ink);
+    margin: 0 0 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-bar {
+    display: inline-block;
+    width: 4px;
+    height: 15px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, var(--violet), var(--cyan-bright));
+  }
+  h3.sub-h {
+    font-size: 10pt;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 4px 0;
+  }
+  p {
+    margin: 0 0 6px 0;
+    color: var(--ink-2);
+  }
+  code, .mono {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.4pt;
+    background: #eef2ff;
+    color: #3730a3;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  /* Setup Visual Card */
+  .setup-visual-box {
+    display: grid;
+    grid-template-columns: 162px 1fr;
+    gap: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 15px;
+    margin-bottom: 14px;
+    align-items: center;
+  }
+  .matrix-frame {
+    background: #090d16;
+    border: 3px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px;
+    box-shadow: 0 4px 12px rgba(15,23,42,0.16);
+    text-align: center;
+  }
+  .matrix-caption {
+    font-size: 7.4pt;
+    font-weight: 700;
+    color: #94a3b8;
+    margin-top: 5px;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .state-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 10px;
+    margin-top: 8px;
+  }
+  .state-chip {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 8.1pt;
+    line-height: 1.32;
+  }
+  .state-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* Numbered Steps */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .step-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+  }
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 9.5pt;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .step-body {
+    flex: 1;
+    font-size: 8.8pt;
+    line-height: 1.4;
+  }
+  .step-body strong {
+    color: var(--ink);
+  }
+
+  /* Callout Boxes */
+  .callout {
+    background: #ecfeff;
+    border: 1px solid #a5f3fc;
+    border-left: 4px solid var(--cyan);
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 8.3pt;
+    color: #164e63;
+    margin-top: 10px;
+  }
+  .callout.violet {
+    background: #f5f3ff;
+    border-color: #ddd6fe;
+    border-left-color: var(--violet);
+    color: #3b0764;
+  }
+  .callout.amber {
+    background: #fffbeb;
+    border-color: #fde68a;
+    border-left-color: var(--amber);
+    color: #78350f;
+  }
+
+  /* Mockup Bar (Page 2) */
+  .ui-mockup {
+    background: var(--dark-bg);
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: #f8fafc;
+    margin-bottom: 10px;
+  }
+  .mockup-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--dark-card);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 8px 12px;
+  }
+  .mockup-logo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 10pt;
+    color: #e0e7ff;
+  }
+  .mockup-stepper {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mockup-arrow {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 10pt;
+    color: #cbd5e1;
+  }
+  .mockup-pill {
+    background: rgba(139,92,246,0.18);
+    border: 1px solid rgba(139,92,246,0.45);
+    border-radius: 8px;
+    padding: 3px 12px;
+    text-align: center;
+  }
+  .mockup-pill-cat {
+    display: block;
+    font-size: 6.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: #22d3ee;
+    font-weight: 700;
+  }
+  .mockup-pill-name {
+    display: block;
+    font-size: 9pt;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .mockup-metrics {
+    display: flex;
+    gap: 8px;
+    font-size: 7.5pt;
+    color: #cbd5e1;
+  }
+  .mockup-metric {
+    background: rgba(255,255,255,0.06);
+    border-radius: 6px;
+    padding: 3px 7px;
+    text-align: center;
+  }
+  .mockup-metric b {
+    display: block;
+    color: #ffffff;
+    font-size: 8.4pt;
+  }
+  .mockup-power {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(16,185,129,0.2);
+    border: 1.5px solid #10b981;
+    color: #34d399;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 10pt;
+  }
+
+  .legend-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .legend-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 7.9pt;
+    line-height: 1.35;
+  }
+  .legend-item strong {
+    display: block;
+    color: var(--ink);
+    font-size: 8.3pt;
+    margin-bottom: 2px;
+  }
+
+  /* Two-Column Grid Helpers */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  /* Visualizer Table (2 columns of 8) */
+  .viz-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+    margin-top: 6px;
+  }
+  .viz-row {
+    display: block;
+    padding: 5.5px 9px;
+    border-radius: 7px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    font-size: 8.1pt;
+    line-height: 1.34;
+  }
+  .viz-name {
+    font-weight: 700;
+    color: var(--ink);
+    margin-right: 4px;
+  }
+  .viz-badge {
+    font-size: 6.5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    margin-left: 3px;
+  }
+  .viz-desc {
+    color: var(--muted);
+  }
+
+  /* Clock Face Cards (Page 3) */
+  .clock-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 6px 0 8px 0;
+  }
+  .clock-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 9px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .clock-mini {
+    width: 38px;
+    height: 38px;
+    border-radius: 7px;
+    background: #090d16;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .clock-info strong {
+    display: block;
+    font-size: 8.5pt;
+    color: var(--ink);
+    margin-bottom: 1px;
+  }
+  .clock-info span {
+    display: block;
+    font-size: 7.5pt;
+    color: var(--muted);
+    line-height: 1.28;
+  }
+
+  /* Toggle Switch Mini Graphic */
+  .toggle-demo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #0f172a;
+    color: #f8fafc;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 8pt;
+    font-weight: 700;
+    margin: 4px 0;
+  }
+  .pill-switch {
+    width: 28px;
+    height: 15px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--violet), var(--cyan-bright));
+    position: relative;
+    display: inline-block;
+  }
+  .pill-switch::after {
+    content: "";
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+
+  /* Troubleshooting Table */
+  table.trouble {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 8.3pt;
+  }
+  table.trouble th {
+    background: #0f172a;
+    color: #f8fafc;
+    text-align: left;
+    padding: 7px 10px;
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  table.trouble td {
+    padding: 7px 10px;
+    border-top: 1px solid var(--border);
+    vertical-align: top;
+    line-height: 1.38;
+  }
+  table.trouble tr:nth-child(even) td {
+    background: var(--surface);
+  }
+  table.trouble td:first-child {
+    font-weight: 700;
+    color: var(--ink);
+    width: 34%;
+  }
+
+  /* Specs Bar */
+  .specs-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .spec-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .spec-box .k {
+    font-size: 7.2pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    display: block;
+  }
+  .spec-box .v {
+    font-size: 9pt;
+    font-weight: 800;
+    color: var(--ink);
+    margin-top: 2px;
+    display: block;
+  }
+
+  ul.compact {
+    margin: 4px 0 0 0;
+    padding-left: 16px;
+  }
+  ul.compact li {
+    margin-bottom: 4px;
+    font-size: 8.4pt;
+    color: var(--ink-2);
+  }
+  ul.compact li strong {
+    color: var(--ink);
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1: WELCOME & FIRST-TIME SETUP ==================== -->
+<section class="page">
+  <div class="hero">
+    <div class="hero-left">
+      <div class="hero-brand-row">
+        <svg width="42" height="42" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="hbg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#030712"/>
+            </linearGradient>
+            <linearGradient id="hwave" x1="12" y1="32" x2="52" y2="32" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#a78bfa"/>
+              <stop offset="55%" stop-color="#6366f1"/>
+              <stop offset="100%" stop-color="#22d3ee"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="15" fill="url(#hbg)" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
+          <g fill="none" stroke="url(#hwave)" stroke-width="5.2" stroke-linecap="round">
+            <path d="M14 27.5v9"/><path d="M23 19.5v25"/><path d="M32 11.5v41"/><path d="M41 19.5v25"/><path d="M50 27.5v9"/>
+          </g>
+        </svg>
+        <h1 class="hero-title">AURORA</h1>
+      </div>
+      <div class="hero-sub">256 Wall LED Visualizer &mdash; Quick Start &amp; User Guide</div>
+      <p class="hero-desc">
+        A 16&times;16 Wi-Fi controlled LED light canvas with live sound-reactive visualizers,
+        autonomous Animated mode, 6 modern clock faces, and an interactive pixel drawing board.
+      </p>
+      <div class="spec-pills">
+        <span class="spec-pill">256 RGB LEDs (16&times;16)</span>
+        <span class="spec-pill">2.4 GHz Wi-Fi Web App</span>
+        <span class="spec-pill">16 Visualizers</span>
+        <span class="spec-pill">6 Clock Faces</span>
+        <span class="spec-pill">8 Drawing Slots</span>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section-h"><span class="section-bar"></span>1. First-Time Wi-Fi Setup</h2>
+
+  <div class="setup-visual-box">
+    <div class="matrix-frame">
+      <!-- Exact 16x16 pixel grid rendering of the animated Wi-Fi Setup Icon -->
+      <svg width="136" height="136" viewBox="0 0 16 16" aria-label="16x16 Animated Wi-Fi Setup Icon">
+        <rect width="16" height="16" fill="#090d16"/>
+        <!-- Subtle 16x16 grid background dots -->
+        <defs>
+          <pattern id="pixgrid" width="1" height="1" patternUnits="userSpaceOnUse">
+            <rect x="0.12" y="0.12" width="0.76" height="0.76" rx="0.18" fill="#141d31"/>
+          </pattern>
+        </defs>
+        <rect width="16" height="16" fill="url(#pixgrid)"/>
+        <!-- Band 4: Outer Arc (row 2..5 in top-down SVG coords) -->
+        <g fill="#38bdf8">
+          <rect x="4.1" y="2.1" width="0.8" height="0.8" rx="0.2"/><rect x="5.1" y="2.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="6.1" y="2.1" width="0.8" height="0.8" rx="0.2"/><rect x="7.1" y="2.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="8.1" y="2.1" width="0.8" height="0.8" rx="0.2"/><rect x="9.1" y="2.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="10.1" y="2.1" width="0.8" height="0.8" rx="0.2"/><rect x="11.1" y="2.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="2.1" y="3.1" width="0.8" height="0.8" rx="0.2"/><rect x="3.1" y="3.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="12.1" y="3.1" width="0.8" height="0.8" rx="0.2"/><rect x="13.1" y="3.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="1.1" y="4.1" width="0.8" height="0.8" rx="0.2"/><rect x="2.1" y="4.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="13.1" y="4.1" width="0.8" height="0.8" rx="0.2"/><rect x="14.1" y="4.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="1.1" y="5.1" width="0.8" height="0.8" rx="0.2"/><rect x="14.1" y="5.1" width="0.8" height="0.8" rx="0.2"/>
+        </g>
+        <!-- Band 3: Middle Arc (row 6..8) -->
+        <g fill="#22d3ee">
+          <rect x="5.1" y="6.1" width="0.8" height="0.8" rx="0.2"/><rect x="6.1" y="6.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="7.1" y="6.1" width="0.8" height="0.8" rx="0.2"/><rect x="8.1" y="6.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="9.1" y="6.1" width="0.8" height="0.8" rx="0.2"/><rect x="10.1" y="6.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="3.1" y="7.1" width="0.8" height="0.8" rx="0.2"/><rect x="4.1" y="7.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="11.1" y="7.1" width="0.8" height="0.8" rx="0.2"/><rect x="12.1" y="7.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="3.1" y="8.1" width="0.8" height="0.8" rx="0.2"/><rect x="12.1" y="8.1" width="0.8" height="0.8" rx="0.2"/>
+        </g>
+        <!-- Band 2: Inner Arc (row 9..10) -->
+        <g fill="#67e8f9">
+          <rect x="6.1" y="9.1" width="0.8" height="0.8" rx="0.2"/><rect x="7.1" y="9.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="8.1" y="9.1" width="0.8" height="0.8" rx="0.2"/><rect x="9.1" y="9.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="5.1" y="10.1" width="0.8" height="0.8" rx="0.2"/><rect x="6.1" y="10.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="9.1" y="10.1" width="0.8" height="0.8" rx="0.2"/><rect x="10.1" y="10.1" width="0.8" height="0.8" rx="0.2"/>
+        </g>
+        <!-- Band 1: Base Dot (row 12..13) -->
+        <g fill="#cffafe">
+          <rect x="7.1" y="12.1" width="0.8" height="0.8" rx="0.2"/><rect x="8.1" y="12.1" width="0.8" height="0.8" rx="0.2"/>
+          <rect x="7.1" y="13.1" width="0.8" height="0.8" rx="0.2"/><rect x="8.1" y="13.1" width="0.8" height="0.8" rx="0.2"/>
+        </g>
+      </svg>
+      <div class="matrix-caption">Animated Setup Icon</div>
+    </div>
+    <div>
+      <h3 class="sub-h">What You Should See on Power-Up</h3>
+      <p style="font-size: 8.5pt; margin-bottom: 6px;">
+        When a brand-new panel (or a reset panel) turns on without a saved Wi-Fi network, the LED screen displays a
+        <strong>pulsing cyan Wi-Fi icon</strong> radiating outward. Its color guides you through setup:
+      </p>
+      <div class="state-grid">
+        <div class="state-chip">
+          <span class="state-dot" style="background: #06b6d4;"></span>
+          <div><strong>Pulsing Cyan</strong><br>Ready &mdash; setup hotspot is active.</div>
+        </div>
+        <div class="state-chip">
+          <span class="state-dot" style="background: #f59e0b;"></span>
+          <div><strong>Pulsing Amber</strong><br>Testing your Wi-Fi credentials.</div>
+        </div>
+        <div class="state-chip">
+          <span class="state-dot" style="background: #10b981;"></span>
+          <div><strong>Bright Green</strong><br>Verified &amp; saved! Rebooting now.</div>
+        </div>
+        <div class="state-chip">
+          <span class="state-dot" style="background: #ef4444;"></span>
+          <div><strong>Pulsing Red</strong><br>Wrong password or name conflict.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="steps">
+    <div class="step-card">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <strong>Plug In Power:</strong> Connect a <strong>5V / 3A USB-C</strong> power supply to the panel (and flip the bottom-left power switch to <strong>ON</strong> if equipped). Confirm the <strong>animated cyan Wi-Fi icon</strong> appears on the screen.
+      </div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <strong>Join the Panel's Setup Hotspot:</strong> On your phone, tablet, or computer, open Wi-Fi settings and connect to the open network named <code>Aurora-Setup-XXXX</code> (where <code>XXXX</code> is your panel's unique 4-character ID). No password is needed.
+      </div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <strong>Open Setup &amp; Name Your Panel:</strong> The <strong>AURORA Wi-Fi Setup</strong> portal opens automatically on most phones (or visit <code>http://192.168.4.1</code> in any browser). On <strong>Step 1 (Name Panel)</strong>, optionally enter a friendly <strong>Panel Name</strong> (such as <em>Desk</em> or <em>Living Room</em>), check the live URL preview (e.g. <code>http://aurora-desk.local</code>), and tap <strong>Next: Choose Wi-Fi</strong>.
+      </div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <strong>Choose 2.4 GHz Wi-Fi &amp; Connect:</strong> On <strong>Step 2 (Wi-Fi Network)</strong>, tap your home <strong>2.4 GHz</strong> network under <em>Nearby 2.4 GHz Networks</em> (or type the SSID), enter your Wi-Fi password, and tap <strong>Save &amp; Connect</strong>. The page clears to a focused <em>Connecting to panel...</em> screen while verifying your network and panel name.
+      </div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">5</div>
+      <div class="step-body">
+        <strong>Connect &amp; Open Controls:</strong> The LED icon pulses <strong>amber</strong> while verifying, then turns <strong>green</strong> and restarts into the <strong>default visualizer</strong>. Rejoin your home Wi-Fi and visit your panel's URL (<code>http://aurora-desk.local</code> or <code>http://aurora-xxxx.local</code>) to open the Control Center.
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>Pro Tip &mdash; Save as an App:</strong> Once the Aurora Control Center is open on iOS Safari or Android Chrome, tap <strong>Share &rarr; Add to Home Screen</strong> (or <strong>Install App</strong>) to launch your panel with one tap and its custom Aurora icon.
+  </div>
+
+  <div class="page-footer">
+    <span>Aurora 256 Wall LED Visualizer &mdash; User Guide</span>
+    <span>Page 1 of 4</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 2: NAVIGATION & VISUALIZERS ==================== -->
+<section class="page">
+  <div class="page-header">
+    <div class="page-header-brand">
+      <svg width="20" height="20" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f172a"/><g fill="none" stroke="#22d3ee" stroke-width="5.5" stroke-linecap="round"><path d="M14 27.5v9"/><path d="M23 19.5v25"/><path d="M32 11.5v41"/><path d="M41 19.5v25"/><path d="M50 27.5v9"/></g></svg>
+      AURORA USER GUIDE
+    </div>
+    <div class="page-header-section">Controls &amp; Visualizers</div>
+  </div>
+
+  <h2 class="section-h"><span class="section-bar"></span>2. Control Center Header &amp; Quick Navigation</h2>
+  <p style="font-size: 8.7pt; margin-bottom: 8px;">
+    The sticky top header stays accessible from every page (Home, Visualizers, Clock, Drawing, and Settings) and gives you one-tap control over power, modes, brightness, and mic sensitivity:
+  </p>
+
+  <div class="ui-mockup">
+    <div class="mockup-bar">
+      <div class="mockup-logo">
+        <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#10b981;"></span>
+        AURORA
+      </div>
+      <div class="mockup-stepper">
+        <div class="mockup-arrow">&lsaquo;</div>
+        <div class="mockup-pill">
+          <span class="mockup-pill-cat">Sound Reactive</span>
+          <span class="mockup-pill-name">Snowfall</span>
+        </div>
+        <div class="mockup-arrow">&rsaquo;</div>
+      </div>
+      <div class="mockup-metrics">
+        <div class="mockup-metric">Brightness<b>40%</b></div>
+        <div class="mockup-metric">Mic Gain<b>0.8x</b></div>
+      </div>
+      <div class="mockup-power">&#x23FB;</div>
+    </div>
+  </div>
+
+  <div class="legend-4">
+    <div class="legend-item">
+      <strong>1. Brand &amp; Status</strong>
+      Green dot confirms live connection. Tap <strong>AURORA</strong> anytime to return Home.
+    </div>
+    <div class="legend-item">
+      <strong>2. Mode Stepper (&lsaquo; / &rsaquo;)</strong>
+      Step through Visualizers, saved Drawings, and Clocks. Tap the center pill to jump to the active card.
+    </div>
+    <div class="legend-item">
+      <strong>3. Brightness &amp; Gain</strong>
+      Live readouts at a glance. Tap either tile to jump straight to its slider in Settings.
+    </div>
+    <div class="legend-item">
+      <strong>4. Power Button</strong>
+      Soft-sleeps the LEDs and mic instantly without unplugging the panel.
+    </div>
+  </div>
+
+  <h2 class="section-h"><span class="section-bar"></span>3. Selecting &amp; Customizing Visualizers</h2>
+  <div class="two-col" style="margin-bottom: 10px;">
+    <div class="card">
+      <h3 class="sub-h">Switching Visualizers</h3>
+      <ul class="compact">
+        <li>From Home, tap <strong>Visualizers</strong> to browse all 16 modes.</li>
+        <li>Tap any card to switch immediately &mdash; an <strong>Active</strong> badge highlights what's playing on the wall.</li>
+        <li>Use the header <strong>&lsaquo;</strong> and <strong>&rsaquo;</strong> buttons anytime for rapid browsing.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 class="sub-h">Full Color vs. Custom Hue (Per Mode)</h3>
+      <ul class="compact">
+        <li>Every visualizer and clock card has a <strong>Full Color / Hue</strong> toggle.</li>
+        <li>Switch to <strong>Hue</strong> and drag the rainbow slider (<code>0&deg;&ndash;359&deg;</code>) to tint that mode to a single color matching your room.</li>
+        <li>Each mode remembers its own color preference automatically.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sub-h" style="margin-bottom: 2px;">Included Visualizers (In Listed Order)</h3>
+  <div class="viz-grid">
+    <div class="viz-row"><span class="viz-name">Snowfall <span class="viz-badge">Default</span></span><span class="viz-desc">&mdash; Multi-layer winter snow drifting in a gentle breeze.</span></div>
+    <div class="viz-row"><span class="viz-name">Hero</span><span class="viz-desc">&mdash; Classic 8-bit green-tunic hero marching to live sound.</span></div>
+    <div class="viz-row"><span class="viz-name">Sparkles</span><span class="viz-desc">&mdash; Twinkling multi-color stars with occasional hero bursts.</span></div>
+    <div class="viz-row"><span class="viz-name">Fireworks</span><span class="viz-desc">&mdash; Rising comet shells bursting into colorful showers.</span></div>
+    <div class="viz-row"><span class="viz-name">Starfield</span><span class="viz-desc">&mdash; 3D perspective stars accelerating into warp surges.</span></div>
+    <div class="viz-row"><span class="viz-name">Eyes</span><span class="viz-desc">&mdash; Expressive glowing eyes that glance, blink, and perk up.</span></div>
+    <div class="viz-row"><span class="viz-name">Fireplace</span><span class="viz-desc">&mdash; Cozy sculpted hearth flames and rising ember sparks.</span></div>
+    <div class="viz-row"><span class="viz-name">Plumber</span><span class="viz-desc">&mdash; Classic 8-bit pixel runner sprinting in rhythm.</span></div>
+    <div class="viz-row"><span class="viz-name">Pulsing Tunnel</span><span class="viz-desc">&mdash; Atmospheric 3D twisting tunnel with variable rings.</span></div>
+    <div class="viz-row"><span class="viz-name">Linear Spectrum</span><span class="viz-desc">&mdash; 16-column real-time FFT analyzer with falling peaks.</span></div>
+    <div class="viz-row"><span class="viz-name">Digital Rain</span><span class="viz-desc">&mdash; Cascading neon matrix trails scaling with energy.</span></div>
+    <div class="viz-row"><span class="viz-name">Lava Lamp</span><span class="viz-desc">&mdash; Smooth glowing metaball blobs drifting gently.</span></div>
+    <div class="viz-row"><span class="viz-name">Sound Ripples</span><span class="viz-desc">&mdash; Fluid raindrop-on-water ripples with interference.</span></div>
+    <div class="viz-row"><span class="viz-name">Rainbow Disco</span><span class="viz-desc">&mdash; Swirling prismatic color clouds driven by bass.</span></div>
+    <div class="viz-row"><span class="viz-name">Particle</span><span class="viz-desc">&mdash; Luminous fireflies rising and drifting with the beat.</span></div>
+    <div class="viz-row"><span class="viz-name">Waveform</span><span class="viz-desc">&mdash; Crisp real-time oscilloscope wave across the panel.</span></div>
+  </div>
+
+  <div class="page-footer">
+    <span>Aurora 256 Wall LED Visualizer &mdash; User Guide</span>
+    <span>Page 2 of 4</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 3: ANIMATED MODE, CLOCK FACES & DRAWING ==================== -->
+<section class="page">
+  <div class="page-header">
+    <div class="page-header-brand">
+      <svg width="20" height="20" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f172a"/><g fill="none" stroke="#22d3ee" stroke-width="5.5" stroke-linecap="round"><path d="M14 27.5v9"/><path d="M23 19.5v25"/><path d="M32 11.5v41"/><path d="M41 19.5v25"/><path d="M50 27.5v9"/></g></svg>
+      AURORA USER GUIDE
+    </div>
+    <div class="page-header-section">Animated Mode, Clocks &amp; Drawing</div>
+  </div>
+
+  <h2 class="section-h"><span class="section-bar"></span>4. Animated Mode (Mute Mic) &amp; Audio Controls</h2>
+  <div class="two-col" style="margin-bottom: 12px;">
+    <div class="card">
+      <h3 class="sub-h">Using Mute Mic for Animated Mode</h3>
+      <p style="font-size: 8.3pt;">
+        Want ambient wall art without the panel reacting to room noise or music?
+      </p>
+      <ul class="compact">
+        <li>Open <strong>Settings &rarr; Display &amp; Audio</strong>.</li>
+        <li>Toggle <strong>Mute Mic</strong> <strong>ON</strong>.</li>
+      </ul>
+      <div class="toggle-demo">
+        <span>Mute Mic</span>
+        <span class="pill-switch"></span>
+        <span style="color:#67e8f9;font-size:7.4pt;">ANIMATED MODE</span>
+      </div>
+      <p style="font-size: 8pt; margin-top: 4px; margin-bottom: 0;">
+        The header pill switches from <strong>Sound Reactive</strong> to <strong>Animated</strong>, the built-in mic pauses, and every visualizer glides on its own organic rhythm. Toggle <strong>Mute Mic</strong> OFF anytime to return to live sound reactivity.
+      </p>
+    </div>
+    <div class="card">
+      <h3 class="sub-h">Brightness, Mic Gain &amp; Auto-Cycle</h3>
+      <ul class="compact">
+        <li><strong>Brightness:</strong> Smoothly dims from <code>0%</code> to <code>100%</code> (hardware-capped at safe cool-running power).</li>
+        <li><strong>Mic Gain (<code>0.1x&ndash;2.0x</code>):</strong> Boost sensitivity for quiet ambient listening or lower it for loud speakers. Watch the live <strong>Input Level</strong> bar while tuning.</li>
+        <li><strong>Auto-Cycle Modes:</strong> Automatically rotates through your visualizers every <strong>10 seconds</strong> (skips Clock faces and Drawing mode).</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="section-h"><span class="section-bar"></span>5. Switching &amp; Customizing Clock Faces</h2>
+  <p style="font-size: 8.6pt; margin-bottom: 4px;">
+    From Home, tap <strong>Clock</strong> to choose from <strong>6 distinct clock faces</strong>. Every clock face supports <strong>Full Color</strong> or single-hue <strong>Hue</strong> mode (with even digit brightness), plus <strong>12H / 24H</strong> format and automatic internet time sync:
+  </p>
+
+  <div class="clock-grid">
+    <div class="clock-card">
+      <div class="clock-mini">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="#67e8f9" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="#67e8f9" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="#a78bfa" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="#a78bfa" stroke-width="2"/><circle cx="12" cy="12" r="1.5" fill="#22d3ee"/></svg>
+      </div>
+      <div class="clock-info">
+        <strong>Digital Clock</strong>
+        <span>Bold 7&times;7 stacked hours &amp; minutes with a pulsing center seconds dot.</span>
+      </div>
+    </div>
+    <div class="clock-card">
+      <div class="clock-mini">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#64748b" stroke-width="1.8"/><path d="M12 12V7" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/><path d="M12 12l4.5 2.5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/><path d="M12 12l-3 5" stroke="#f87171" stroke-width="1.4" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></svg>
+      </div>
+      <div class="clock-info">
+        <strong>Analog Clock</strong>
+        <span>Circular 12-hour dial with smooth anti-aliased hands &amp; sweeping second.</span>
+      </div>
+    </div>
+    <div class="clock-card">
+      <div class="clock-mini">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 3a9 9 0 1 1-6.5 2.8" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/><path d="M12 6.5a5.5 5.5 0 1 1-4.5 8.5" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"/><path d="M12 9.8a2.2 2.2 0 1 1-1.5 3.6" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+      <div class="clock-info">
+        <strong>Orbit Clock</strong>
+        <span>Concentric glowing arcs for hours, minutes, and sweeping seconds.</span>
+      </div>
+    </div>
+    <div class="clock-card">
+      <div class="clock-mini">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="16" rx="3" fill="#164e63"/><text x="12" y="13" text-anchor="middle" fill="#f8fafc" font-size="8" font-weight="800" font-family="sans-serif">12:45</text><path d="M3 21h13" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </div>
+      <div class="clock-info">
+        <strong>Ambient Clock</strong>
+        <span>Floating crisp digits over a calm aurora backdrop &amp; bottom seconds bar.</span>
+      </div>
+    </div>
+    <div class="clock-card">
+      <div class="clock-mini">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="3" y="14" width="4" height="4" rx="1" fill="#fbbf24"/><rect x="10" y="6" width="4" height="4" rx="1" fill="#22d3ee"/><rect x="10" y="14" width="4" height="4" rx="1" fill="#1e293b" stroke="#334155"/><rect x="17" y="10" width="4" height="4" rx="1" fill="#c084fc"/><rect x="17" y="14" width="4" height="4" rx="1" fill="#f472b6"/></svg>
+      </div>
+      <div class="clock-info">
+        <strong>Binary Clock</strong>
+        <span>6-column glowing BCD LED blocks (HH:MM:SS) with dim bit sockets.</span>
+      </div>
+    </div>
+    <div class="clock-card">
+      <div class="clock-mini">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke="#78350f" stroke-width="2"/><path d="M12 2.5h6.5a3 3 0 0 1 3 3V15" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/><text x="12" y="14.5" text-anchor="middle" fill="#fef3c7" font-size="7.5" font-weight="800" font-family="sans-serif">08:30</text></svg>
+      </div>
+      <div class="clock-info">
+        <strong>Border Clock</strong>
+        <span>Stacked 5&times;5 digits framed by an exact 60-LED perimeter seconds track.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout violet" style="margin-top: 4px; margin-bottom: 12px;">
+    <strong>Clock &amp; Timezone Setup:</strong> Scroll below the clock cards on the <strong>Clock</strong> page to switch between <strong>12H</strong> and <strong>24H</strong> format, or choose your <strong>Timezone</strong> (leave on <em>Detect from browser</em> or pick any of 24 DST-aware world timezones).
+  </div>
+
+  <h2 class="section-h"><span class="section-bar"></span>6. Interactive 16&times;16 Drawing Canvas</h2>
+  <div class="card">
+    <p style="font-size: 8.5pt; margin-bottom: 5px;">
+      Tap <strong>Drawing</strong> from Home to turn your panel into a live pixel-art frame. Every stroke appears instantly on the wall and auto-saves into onboard memory:
+    </p>
+    <div class="two-col" style="gap: 10px;">
+      <ul class="compact">
+        <li><strong>8 Saved Slots (1&ndash;8):</strong> Store up to 8 different pixel-art designs. Tap any numbered slot to switch, or use <strong>Copy</strong> &amp; <strong>Paste</strong> to duplicate and iterate.</li>
+        <li><strong>Brush Tools:</strong> Drag across pixels with <strong>Draw</strong> or <strong>Eraser</strong>, fill the canvas with <strong>Fill All</strong>, or wipe a slot with <strong>Clear Board</strong>.</li>
+      </ul>
+      <ul class="compact">
+        <li><strong>Color Picker:</strong> Slide the <strong>Hue</strong> bar or tap quick color swatches (including crisp White) to choose your brush color.</li>
+        <li><strong>Slideshow Cycling:</strong> Once 2+ slots contain artwork, enable <strong>Cycle Populated Drawings</strong> and set the display interval from <strong>1s to 10s</strong>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span>Aurora 256 Wall LED Visualizer &mdash; User Guide</span>
+    <span>Page 3 of 4</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 4: PHYSICAL CONTROLS, WI-FI & TROUBLESHOOTING ==================== -->
+<section class="page">
+  <div class="page-header">
+    <div class="page-header-brand">
+      <svg width="20" height="20" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f172a"/><g fill="none" stroke="#22d3ee" stroke-width="5.5" stroke-linecap="round"><path d="M14 27.5v9"/><path d="M23 19.5v25"/><path d="M32 11.5v41"/><path d="M41 19.5v25"/><path d="M50 27.5v9"/></g></svg>
+      AURORA USER GUIDE
+    </div>
+    <div class="page-header-section">Hardware, Wi-Fi &amp; Troubleshooting</div>
+  </div>
+
+  <h2 class="section-h"><span class="section-bar"></span>7. Physical Button, Status Signals &amp; Wi-Fi Management</h2>
+  <div class="two-col" style="margin-bottom: 12px;">
+    <div class="card">
+      <h3 class="sub-h">On-Panel Controls &amp; LED Indicators</h3>
+      <ul class="compact">
+        <li><strong>Short-Press BOOT Button:</strong> Toggles panel power (sleep / wake) directly on the hardware.</li>
+        <li><strong>Hold BOOT Button (5 Seconds):</strong> Flashes cyan, clears saved Wi-Fi credentials, and reboots into <strong>Setup Mode</strong> (animated Wi-Fi icon).</li>
+        <li><strong>3 Pulsing Cyan Dots:</strong> Connecting to your saved Wi-Fi at boot (or receiving a wireless firmware update).</li>
+        <li><strong>Dim Red Corner Dot (Bottom-Right):</strong> Saved Wi-Fi is temporarily offline; the panel retries automatically every 15 seconds.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 class="sub-h">Renaming &amp; Changing Wi-Fi Later</h3>
+      <ul class="compact">
+        <li>Go to <strong>Settings &rarr; Wi-Fi Network</strong> to view your current network name, <code>.local</code> URL, and IP address.</li>
+        <li><strong>Multiple Panels:</strong> Enter a unique <strong>Panel Name</strong> (e.g. <em>Office</em>, <em>Bedroom</em>) and tap <strong>Save Name</strong>. Aurora checks your network automatically so two panels never collide on the same URL.</li>
+        <li><strong>Change Wi-Fi:</strong> Opens the network picker to join a new router.</li>
+        <li><strong>Reset Wi-Fi:</strong> Erases stored credentials and restarts into the animated Wi-Fi setup screen.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="section-h"><span class="section-bar"></span>8. Troubleshooting</h2>
+  <table class="trouble">
+    <thead>
+      <tr>
+        <th>Issue</th>
+        <th>Quick Fix</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Animated Wi-Fi icon doesn't appear on first boot</td>
+        <td>Verify your USB-C cable is connected to a <strong>5V / 3A</strong> power adapter and the power switch is ON. If the panel was previously paired to another network, hold the <strong>BOOT button for 5 seconds</strong> until it flashes cyan to enter Setup Mode.</td>
+      </tr>
+      <tr>
+        <td>My home Wi-Fi isn't listed in Nearby Networks</td>
+        <td>Aurora connects to <strong>2.4 GHz Wi-Fi</strong> (not 5 GHz-only networks). Ensure 2.4 GHz is enabled on your router, tap <strong>Refresh</strong>, or type a hidden network SSID manually.</td>
+      </tr>
+      <tr>
+        <td>Setup icon pulses red after tapping Save &amp; Connect</td>
+        <td>Either the Wi-Fi password was mistyped or another Aurora panel is already using that Panel Name. Re-enter the password or choose a different name and tap <strong>Save &amp; Connect</strong> again.</td>
+      </tr>
+      <tr>
+        <td><code>http://aurora-*.local</code> doesn't open in my browser</td>
+        <td>Make sure your phone/computer is back on your home Wi-Fi (not <code>Aurora-Setup-XXXX</code>). Some Android or Windows devices don't resolve mDNS <code>.local</code> addresses &mdash; check your router's connected devices list and open the panel's IP address directly (e.g. <code>http://192.168.x.x</code>).</td>
+      </tr>
+      <tr>
+        <td>Visualizers barely react to quiet music</td>
+        <td>Open <strong>Settings &rarr; Display &amp; Audio</strong>, confirm <strong>Mute Mic</strong> is OFF, and raise the <strong>Mic Gain</strong> slider (up to <code>2.0x</code>) while watching the live Input Level meter.</td>
+      </tr>
+      <tr>
+        <td>Clock faces show <code>--</code> / <code>--</code></td>
+        <td>The panel is syncing internet time (NTP). Wait a few seconds and ensure your Wi-Fi network has active internet access.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout amber" style="margin-top: 10px;">
+    <strong>Power &amp; Care:</strong> Use a quality <strong>5V / 3A USB-C</strong> power supply. Designed for indoor use only &mdash; wipe the matte acrylic diffuser gently with a dry or slightly damp microfiber cloth, and keep the microphone opening clear of dust or liquids.
+  </div>
+
+  <div class="specs-grid">
+    <div class="spec-box"><span class="k">Display</span><span class="v">16&times;16 RGB (256 LEDs)</span></div>
+    <div class="spec-box"><span class="k">Power Input</span><span class="v">5V DC / 3A (USB-C)</span></div>
+    <div class="spec-box"><span class="k">Wireless</span><span class="v">2.4 GHz Wi-Fi (b/g/n)</span></div>
+    <div class="spec-box"><span class="k">Audio Input</span><span class="v">Built-in I2S MEMS Mic</span></div>
+  </div>
+
+  <div class="page-footer">
+    <span>Aurora 256 Wall LED Visualizer &mdash; User Guide</span>
+    <span>Page 4 of 4</span>
+  </div>
+</section>
+
+</body>
+</html>

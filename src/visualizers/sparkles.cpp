@@ -1,0 +1,347 @@
+#include "visualizers.h"
+#include "led_manager.h"
+#include "audio_processor.h"
+#include "project_config.h"
+#include <FastLED.h>
+#include <math.h>
+
+// Sparkles: 4-point and 6-point multi-color stars that smoothly fade in and grow,
+// shine with bright incandescent centers, and shrink and fade out across the 16x16 matrix.
+// Supports Sound Reactive mode, Animated mode, and per-mode Full Color / Custom Hue.
+namespace {
+
+struct Sparkle {
+    float cx;
+    float cy;
+    float age;
+    float duration;
+    float maxRadius;
+    uint8_t points;      // 4 or 6
+    uint8_t orientation; // 0 = axis-aligned / vertical 6-pt, 1 = horizontal 6-pt
+    uint8_t hue;
+    uint8_t sat;
+    uint8_t shimmerSeed;
+    bool isLarge;
+    bool active;
+};
+
+static constexpr int MAX_SPARKLES = 10;
+static Sparkle sparkles[MAX_SPARKLES] = {};
+
+static uint8_t lastSparkleHue = 0;
+static unsigned long nextSpawnMs = 0;
+static unsigned long nextLargeAllowedMs = 0;
+static float smoothEnergy = 0.0f;
+
+// Precomputed ray unit vectors for 4-point and 6-point stars (zero trig in inner loop!)
+static constexpr float COS60 = 0.5f;
+static constexpr float SIN60 = 0.8660254f;
+
+static const float RAYS_4[4][2] = {
+    {  1.0f,  0.0f },
+    { -1.0f,  0.0f },
+    {  0.0f,  1.0f },
+    {  0.0f, -1.0f }
+};
+
+// Vertical-tipped 6-point star (arms at 90, 30, -30, -90, -150, 150 deg)
+static const float RAYS_6_VERT[6][2] = {
+    {  0.0f,   1.0f  },
+    {  SIN60,  COS60 },
+    {  SIN60, -COS60 },
+    {  0.0f,  -1.0f  },
+    { -SIN60, -COS60 },
+    { -SIN60,  COS60 }
+};
+
+// Horizontal-tipped 6-point star (arms at 0, 60, 120, 180, 240, 300 deg)
+static const float RAYS_6_HORIZ[6][2] = {
+    {  1.0f,   0.0f  },
+    {  COS60,  SIN60 },
+    { -COS60,  SIN60 },
+    { -1.0f,   0.0f  },
+    { -COS60, -SIN60 },
+    {  COS60, -SIN60 }
+};
+
+static float randFloat(float lo, float hi) {
+    return lo + ((float)random(0, 10001) * 0.0001f) * (hi - lo);
+}
+
+static uint8_t pickSparkleHue() {
+    // Jewel-like starlight colors: gold, rose, magenta, violet, sapphire, cyan, mint, coral
+    static const uint8_t PALETTE[] = { 10, 34, 96, 134, 158, 188, 218, 244 };
+    uint8_t candidate = PALETTE[random8(sizeof(PALETTE))];
+    for (int attempt = 0; attempt < 4; attempt++) {
+        uint8_t diff = (uint8_t)(candidate - lastSparkleHue);
+        if (diff > 128) diff = 256 - diff;
+        if (diff >= 32) break;
+        candidate = PALETTE[random8(sizeof(PALETTE))];
+    }
+    lastSparkleHue = candidate;
+    return candidate;
+}
+
+static int countActiveSparkles() {
+    int n = 0;
+    for (int i = 0; i < MAX_SPARKLES; i++) {
+        if (sparkles[i].active) n++;
+    }
+    return n;
+}
+
+static bool hasActiveLargeSparkle() {
+    for (int i = 0; i < MAX_SPARKLES; i++) {
+        if (sparkles[i].active && sparkles[i].isLarge) return true;
+    }
+    return false;
+}
+
+static void spawnSparkle(float sizeBoost, unsigned long nowMs, bool initialSeed = false) {
+    int slot = -1;
+    for (int i = 0; i < MAX_SPARKLES; i++) {
+        if (!sparkles[i].active) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot < 0) return;
+
+    // Infrequently spawn one large hero sparkle (at most one on screen, gated by cooldown)
+    bool makeLarge = !initialSeed && !hasActiveLargeSparkle() &&
+                     (nowMs >= nextLargeAllowedMs) && (random8(100) < 15);
+    if (makeLarge) {
+        nextLargeAllowedMs = nowMs + (unsigned long)random(5500, 10500);
+    }
+
+    // Keep large sparkles comfortably centered so their long rays shine across the matrix
+    int margin = makeLarge ? 3 : 1;
+    int bestX = random(margin, MATRIX_WIDTH - margin);
+    int bestY = random(margin, MATRIX_HEIGHT - margin);
+    float bestMinDist2 = -1.0f;
+
+    for (int attempt = 0; attempt < 10; attempt++) {
+        int tx = random(margin, MATRIX_WIDTH - margin);
+        int ty = random(margin, MATRIX_HEIGHT - margin);
+        float minD2 = 1000.0f;
+        for (int i = 0; i < MAX_SPARKLES; i++) {
+            if (!sparkles[i].active) continue;
+            float dx = (float)tx - sparkles[i].cx;
+            float dy = (float)ty - sparkles[i].cy;
+            float d2 = dx * dx + dy * dy;
+            if (d2 < minD2) minD2 = d2;
+        }
+        if (minD2 > bestMinDist2) {
+            bestMinDist2 = minD2;
+            bestX = tx;
+            bestY = ty;
+            if (minD2 >= (makeLarge ? 25.0f : 18.0f)) break;
+        }
+    }
+
+    Sparkle& s = sparkles[slot];
+    s.cx = (float)bestX;
+    s.cy = (float)bestY;
+    s.isLarge = makeLarge;
+    s.duration = makeLarge ? randFloat(3.0f, 4.2f) : randFloat(1.65f, 3.05f);
+    s.age = initialSeed ? randFloat(0.0f, s.duration * 0.72f) : 0.0f;
+
+    // Mix of 4-point (~55%) and 6-point (~45%) stars
+    s.points = (random8(100) < 55) ? 4 : 6;
+    s.orientation = random8(2);
+
+    if (makeLarge) {
+        s.maxRadius = constrain(randFloat(6.2f, 7.8f) + sizeBoost * 0.5f, 6.2f, 8.2f);
+    } else {
+        // 6-point stars benefit from slightly larger radius so all 6 arms read clearly on 16x16
+        float minR = (s.points == 6) ? 2.5f : 2.1f;
+        float maxR = (s.points == 6) ? 4.1f : 3.8f;
+        s.maxRadius = constrain(randFloat(minR, maxR) + sizeBoost * 0.70f, minR, 4.5f);
+    }
+
+    s.hue = pickSparkleHue();
+    // Occasional pure champagne/ice starlight mixed with rich jewel hues
+    s.sat = (random8(7) == 0) ? 140 : (uint8_t)random(210, 252);
+    s.shimmerSeed = random8();
+    s.active = true;
+}
+
+static void renderSparkle(const Sparkle& s, float audioPulse, unsigned long nowMs,
+                          bool fullColor, uint8_t customHue) {
+    float t = s.age / s.duration;
+    if (t <= 0.0f || t >= 1.0f) return;
+
+    // Smooth asymmetric bloom: graceful fade-in & expand -> peak -> shrink & fade-out
+    float u = (t < 0.42f) ? (t / 0.42f) : ((1.0f - t) / 0.58f);
+    float env = u * u * (3.0f - 2.0f * u); // Smoothstep 0..1..0
+
+    // Gentle starlight twinkle shimmer near peak
+    uint8_t twWave = sin8((uint8_t)((nowMs >> 4) + s.shimmerSeed));
+    float shimmer = 0.91f + ((float)twWave / 255.0f) * 0.16f;
+    float effectiveEnv = constrain(env * shimmer + audioPulse * env * 0.16f, 0.0f, 1.0f);
+
+    float curRadius = s.maxRadius * powf(env, 0.78f) * (1.0f + audioPulse * 0.14f);
+    int bound = (int)ceilf(curRadius) + 1;
+    int icx = (int)s.cx;
+    int icy = (int)s.cy;
+
+    int xMin = max(0, icx - bound);
+    int xMax = min(MATRIX_WIDTH - 1, icx + bound);
+    int yMin = max(0, icy - bound);
+    int yMax = min(MATRIX_HEIGHT - 1, icy + bound);
+
+    uint8_t baseHue = fullColor
+                          ? s.hue
+                          : (uint8_t)(customHue + (int8_t)((s.shimmerSeed & 0x0F) - 8));
+    uint8_t armSat = fullColor ? s.sat : 240;
+
+    const float (*rays)[2] = (s.points == 4)
+                                 ? RAYS_4
+                                 : (s.orientation == 0 ? RAYS_6_VERT : RAYS_6_HORIZ);
+    int numRays = s.points;
+
+    for (int py = yMin; py <= yMax; py++) {
+        float dy = (float)py - s.cy;
+        for (int px = xMin; px <= xMax; px++) {
+            float dx = (float)px - s.cx;
+
+            // Bright incandescent center pixel
+            if (px == icx && py == icy) {
+                uint8_t coreBri = (uint8_t)constrain((int)(effectiveEnv * 255.0f), 0, 255);
+                // Very low saturation at peak so the center gleams bright white-hot with a hint of tint
+                uint8_t coreSat = (uint8_t)(120.0f - effectiveEnv * 92.0f); // ~28 at peak, warmer as it fades
+                leds[getLEDIndex((uint8_t)px, (uint8_t)py)] += CHSV(baseHue, coreSat, coreBri);
+                continue;
+            }
+
+            if (curRadius < 0.35f) continue;
+
+            float dist = sqrtf(dx * dx + dy * dy);
+            if (dist > curRadius + 0.85f) continue;
+
+            // Evaluate closest ray arm cleanly without double-drawing overlaps
+            float bestArm = 0.0f;
+            float beamHalfWidth = (s.points == 6) ? 0.72f : 0.78f;
+
+            for (int r = 0; r < numRays; r++) {
+                float rx = rays[r][0];
+                float ry = rays[r][1];
+                float proj = dx * rx + dy * ry;
+                if (proj <= 0.0f || proj > curRadius) continue;
+
+                float perp = fabsf(dx * ry - dy * rx);
+                if (perp >= beamHalfWidth) continue;
+
+                float widthW = 1.0f - (perp / beamHalfWidth);
+                // Smooth anti-aliased ray profile + smooth radial taper to tip
+                widthW = widthW * widthW * (3.0f - 2.0f * widthW);
+                float lenW = 1.0f - (proj / curRadius);
+                lenW = powf(lenW, s.isLarge ? 0.90f : 1.05f);
+
+                float armVal = widthW * lenW;
+                if (armVal > bestArm) bestArm = armVal;
+            }
+
+            // Subtle flared diamond waist on larger 4-point sparkles (and lush inner glow on large hero stars)
+            float waist = 0.0f;
+            if (s.points == 4 && curRadius > 2.0f && fabsf(dx) <= 1.05f && fabsf(dy) <= 1.05f) {
+                float bloom = constrain((curRadius - 2.0f) / 1.8f, 0.0f, 1.0f);
+                waist = (s.isLarge ? 0.42f : 0.24f) * bloom;
+            } else if (s.isLarge && dist <= 1.65f && curRadius > 2.5f) {
+                float bloom = constrain((curRadius - 2.5f) / 3.0f, 0.0f, 1.0f);
+                waist = (1.0f - dist / 1.65f) * 0.45f * bloom;
+            }
+
+            float intensity = max(bestArm, waist) * effectiveEnv;
+            if (intensity < 0.03f) continue;
+
+            uint8_t bri = (uint8_t)constrain((int)(intensity * (s.isLarge ? 250.0f : 235.0f)), 0, 255);
+            // Slightly hotter/brighter near the core, richer color along outer points
+            float coreReach = s.isLarge ? 2.1f : 1.4f;
+            float nearCore = constrain(1.0f - (dist - 0.8f) / coreReach, 0.0f, 1.0f);
+            uint8_t sat = (uint8_t)constrain(
+                (int)((float)armSat - nearCore * (s.isLarge ? 125.0f : 85.0f) * effectiveEnv),
+                35, 255
+            );
+
+            leds[getLEDIndex((uint8_t)px, (uint8_t)py)] += CHSV(baseHue, sat, bri);
+        }
+    }
+}
+
+} // namespace
+
+void drawSparkles() {
+    static bool initialized = false;
+    static unsigned long lastMs = 0;
+    unsigned long nowMs = millis();
+
+    if (!initialized) {
+        for (int i = 0; i < 4; i++) {
+            spawnSparkle(0.0f, nowMs, true);
+        }
+        nextSpawnMs = nowMs + 280;
+        nextLargeAllowedMs = nowMs + 2200; // Let a large sparkle appear soon after entering mode
+        initialized = true;
+    }
+
+    float dt = (lastMs == 0) ? 0.016f : (float)(nowMs - lastMs) * 0.001f;
+    if (dt < 0.001f || dt > 0.10f) dt = 0.016f;
+    lastMs = nowMs;
+
+    // Clear cleanly each frame so growing/shrinking 4-pt and 6-pt rays stay razor sharp
+    FastLED.clear();
+
+    bool animated = LEDManager::isAnimatedMode();
+    bool fullColor = LEDManager::isActiveFullColor();
+    uint8_t customHue = LEDManager::getActiveHue();
+
+    float audioPulse = 0.0f;
+    if (!animated) {
+        float* bands = AudioProcessor::getFrequencyBands();
+        float treble = max(bands[4], max(bands[5], bands[6]));
+        float bass = max(bands[0], bands[1]);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 3000.0f, 0.0f, 1.0f);
+        float rawEnergy = constrain(treble * 0.45f + bass * 0.30f + envNorm * 0.25f, 0.0f, 1.0f);
+
+        if (rawEnergy > smoothEnergy) {
+            smoothEnergy = smoothEnergy * 0.65f + rawEnergy * 0.35f;
+        } else {
+            smoothEnergy = smoothEnergy * 0.90f + rawEnergy * 0.10f;
+        }
+        audioPulse = smoothEnergy;
+    } else {
+        smoothEnergy *= 0.92f;
+    }
+
+    // Advance active sparkles & retire finished ones
+    for (int i = 0; i < MAX_SPARKLES; i++) {
+        if (!sparkles[i].active) continue;
+        sparkles[i].age += dt;
+        if (sparkles[i].age >= sparkles[i].duration) {
+            sparkles[i].active = false;
+        }
+    }
+
+    // Spawn new sparkles smoothly (faster & larger during sound energy peaks)
+    int activeCount = countActiveSparkles();
+    int desiredMax = animated ? 7 : (6 + (int)(audioPulse * 4.0f));
+    if (nowMs >= nextSpawnMs && activeCount < desiredMax) {
+        spawnSparkle(audioPulse, nowMs, false);
+        unsigned long minDelay = animated ? 260 : (unsigned long)(340 - audioPulse * 200.0f);
+        unsigned long maxDelay = animated ? 580 : (unsigned long)(680 - audioPulse * 340.0f);
+        if (minDelay < 120) minDelay = 120;
+        if (maxDelay <= minDelay) maxDelay = minDelay + 80;
+        nextSpawnMs = nowMs + (unsigned long)random((long)minDelay, (long)maxDelay);
+    } else if (activeCount < 3 && nowMs >= nextSpawnMs) {
+        spawnSparkle(audioPulse, nowMs, false);
+        nextSpawnMs = nowMs + 180;
+    }
+
+    // Render all active sparkles
+    for (int i = 0; i < MAX_SPARKLES; i++) {
+        if (sparkles[i].active) {
+            renderSparkle(sparkles[i], audioPulse, nowMs, fullColor, customHue);
+        }
+    }
+}

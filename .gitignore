@@ -1,0 +1,30 @@
+# PlatformIO local build and cache directories
+.pio
+.clangd
+.cache
+compile_commands.json
+clang_error.txt
+clangd_output*.txt
+
+# VS Code config directories (except template files if any)
+.vscode/.browse.c_cpp_properties.schema.json
+.vscode/.c_cpp_properties.schema.json
+.vscode/.launch.schema.json
+.vscode/.tasks.schema.json
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+.vscode/tasks.json
+
+# Local environment configuration
+.env
+.env.*
+
+# Auto-generated Web UI gzip header (built from web_ui/*.html by load_env.py)
+include/web_ui_gz.h
+
+# Hardware setup
+hardware
+
+# OS generated files
+.DS_Store
+Thumbs.db

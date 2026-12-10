@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#090d16">
+    <meta name="apple-mobile-web-app-title" content="Aurora">
+    <title>Aurora | Wi-Fi Setup</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="apple-touch-icon" sizes="192x192" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <style>
+        :root {
+            --bg: linear-gradient(135deg, #090d16 0%, #030712 100%);
+            --card: rgba(22, 28, 45, 0.72);
+            --border: rgba(255, 255, 255, 0.08);
+            --primary: #8b5cf6;
+            --secondary: #06b6d4;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+        }
+        * { box-sizing: border-box; }
+        html {
+            touch-action: pan-x pan-y;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            touch-action: pan-x pan-y;
+        }
+        @media (pointer: coarse) {
+            input:not([type="range"], [type="checkbox"], [type="radio"]),
+            select,
+            textarea {
+                font-size: 16px !important;
+            }
+        }
+        [hidden] { display: none !important; }
+        .wrap {
+            width: 100%;
+            max-width: 460px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 8px;
+        }
+        .setup-view, .step-pane {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 12px 36px rgba(0,0,0,0.45);
+        }
+        .brand-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #a78bfa 0%, #22d3ee 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0;
+        }
+        .panel-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: #7dd3fc;
+            background: rgba(6, 182, 212, 0.12);
+            border: 1px solid rgba(6, 182, 212, 0.28);
+        }
+        .stepper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+        .step-pill {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 11px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: default;
+            transition: all 0.15s ease;
+        }
+        .step-pill.clickable { cursor: pointer; }
+        .step-pill.clickable:hover { border-color: rgba(6, 182, 212, 0.4); color: var(--text); }
+        .step-pill.active {
+            background: rgba(139, 92, 246, 0.15);
+            border-color: rgba(139, 92, 246, 0.5);
+            color: var(--text);
+        }
+        .step-pill.done {
+            background: rgba(16, 185, 129, 0.10);
+            border-color: rgba(16, 185, 129, 0.35);
+            color: #a7f3d0;
+        }
+        .step-num {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.74rem;
+            font-weight: 800;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--muted);
+        }
+        .step-pill.active .step-num {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: #fff;
+        }
+        .step-pill.done .step-num {
+            background: #10b981;
+            color: #032016;
+        }
+        .step-sep {
+            width: 14px;
+            height: 2px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.12);
+            flex-shrink: 0;
+        }
+        .step-heading-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .step-heading {
+            margin: 0;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+        .field-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border-radius: 999px;
+            color: #c4b5fd;
+            background: rgba(139, 92, 246, 0.22);
+            border: 1px solid rgba(139, 92, 246, 0.4);
+        }
+        .subtitle { color: var(--muted); font-size: 0.88rem; line-height: 1.45; margin: 0; }
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .section-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0;
+        }
+        .scan-btn {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .scan-btn:hover { border-color: var(--secondary); color: var(--secondary); }
+        .net-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+        .net-item {
+            width: 100%;
+            text-align: left;
+            color: var(--text);
+            font-family: inherit;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.25);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 10px 14px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .net-item:hover, .net-item.selected {
+            background: rgba(139, 92, 246, 0.14);
+            border-color: var(--primary);
+        }
+        .net-ssid { font-weight: 600; font-size: 0.95rem; word-break: break-word; }
+        .net-meta { font-size: 0.78rem; color: var(--muted); white-space: nowrap; margin-left: 10px; }
+        .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+        label { font-size: 0.82rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            background: rgba(0,0,0,0.35);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            color: var(--text);
+            font-size: 0.98rem;
+            outline: none;
+        }
+        input:focus { border-color: var(--secondary); }
+        .name-card {
+            background: linear-gradient(155deg, rgba(139, 92, 246, 0.14) 0%, rgba(22, 28, 45, 0.86) 45%, rgba(6, 182, 212, 0.10) 100%);
+            border: 1px solid rgba(139, 92, 246, 0.36);
+        }
+        .name-input-wrap { margin-top: 16px; }
+        .name-input-wrap label {
+            color: var(--text);
+            font-size: 0.86rem;
+            letter-spacing: 0.3px;
+        }
+        .name-input-wrap input {
+            background: rgba(9, 13, 22, 0.68);
+            border-color: rgba(167, 139, 250, 0.42);
+            font-size: 1.05rem;
+            font-weight: 600;
+            padding: 14px 15px;
+        }
+        .name-input-wrap input:focus {
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.22);
+        }
+        .url-preview-box {
+            margin-top: 10px;
+            margin-bottom: 18px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(6, 182, 212, 0.12);
+            border: 1px solid rgba(6, 182, 212, 0.28);
+            font-size: 0.84rem;
+            color: #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .url-preview-box strong {
+            color: #38bdf8;
+            font-size: 0.92rem;
+            word-break: break-all;
+        }
+        .summary-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 13px;
+            background: rgba(6, 182, 212, 0.09);
+            border: 1px solid rgba(6, 182, 212, 0.24);
+            font-size: 0.84rem;
+        }
+        .summary-bar-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+        .summary-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--muted);
+            font-weight: 700;
+        }
+        .summary-url {
+            color: #38bdf8;
+            font-weight: 700;
+            font-size: 0.9rem;
+            word-break: break-all;
+        }
+        .edit-link-btn {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 6px 11px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .edit-link-btn:hover { border-color: var(--secondary); color: var(--secondary); }
+        .pw-wrap { position: relative; display: flex; align-items: center; }
+        .pw-wrap input { padding-right: 60px; }
+        .pw-toggle {
+            position: absolute;
+            right: 10px;
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 4px;
+        }
+        .secondary-btn {
+            background: rgba(255,255,255,0.07);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 13px 16px;
+            color: var(--text);
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .secondary-btn:hover { border-color: var(--secondary); color: var(--secondary); }
+        .submit-btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 13px 16px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .status-box {
+            display: none;
+            margin-bottom: 14px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            line-height: 1.45;
+        }
+        .status-box.err {
+            display: block;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #fecaca;
+        }
+        input.input-err {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+        }
+        .footer-links {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.84rem;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .footer-links a { color: var(--muted); text-decoration: none; }
+        .footer-links a:hover { color: var(--text); }
+        .connect-card {
+            text-align: center;
+            padding: 36px 24px 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+        .connect-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 4px;
+        }
+        .connect-spinner {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 3.5px solid rgba(6, 182, 212, 0.2);
+            border-top-color: #22d3ee;
+            border-right-color: #a78bfa;
+            animation: aurora-spin 0.9s linear infinite;
+        }
+        @keyframes aurora-spin {
+            to { transform: rotate(360deg); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .connect-spinner {
+                animation: none;
+                border-color: #22d3ee;
+            }
+        }
+        .connect-icon.ok {
+            background: rgba(16, 185, 129, 0.16);
+            border: 2px solid rgba(16, 185, 129, 0.55);
+            color: #34d399;
+        }
+        .connect-icon.info {
+            background: rgba(6, 182, 212, 0.16);
+            border: 2px solid rgba(6, 182, 212, 0.45);
+            color: #38bdf8;
+        }
+        .connect-title {
+            margin: 0;
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            color: var(--text);
+        }
+        .connect-msg {
+            margin: 0;
+            font-size: 0.95rem;
+            line-height: 1.55;
+            color: #cbd5e1;
+            max-width: 360px;
+        }
+        .connect-msg strong { color: #f8fafc; }
+        .connect-hint {
+            margin: 2px 0 0;
+            font-size: 0.82rem;
+            line-height: 1.45;
+            color: var(--muted);
+            max-width: 340px;
+        }
+        .connect-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 6px;
+            width: 100%;
+        }
+        .connect-url-btn {
+            display: inline-block;
+            padding: 12px 20px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: #fff;
+            font-size: 0.98rem;
+            font-weight: 700;
+            text-decoration: none;
+            word-break: break-all;
+        }
+        .connect-copy-btn {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.16);
+            color: var(--text);
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .connect-copy-btn:hover { border-color: var(--secondary); color: var(--secondary); }
+        .connect-copy-btn.copied {
+            border-color: rgba(16, 185, 129, 0.55);
+            background: rgba(16, 185, 129, 0.16);
+            color: #6ee7b7;
+        }
+        .connect-auto-note {
+            margin: 2px 0 0;
+            font-size: 0.8rem;
+            line-height: 1.45;
+            color: #7dd3fc;
+            max-width: 340px;
+        }
+        .connect-back-btn {
+            margin-top: 8px;
+            background: rgba(255,255,255,0.07);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .connect-back-btn:hover { border-color: var(--secondary); color: var(--secondary); }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div id="setup-view" class="setup-view">
+            <div class="card">
+                <div class="brand-row">
+                    <h1 class="brand">AURORA Wi-Fi Setup</h1>
+                    <span class="panel-badge" id="panel-badge">Panel ID: &mdash;</span>
+                </div>
+                <div class="stepper" role="navigation" aria-label="Setup steps">
+                    <button type="button" id="pill-step-1" class="step-pill active" onclick="goToStep(1)">
+                        <span class="step-num" id="num-step-1">1</span>
+                        <span>Name Panel</span>
+                    </button>
+                    <span class="step-sep" aria-hidden="true"></span>
+                    <button type="button" id="pill-step-2" class="step-pill clickable" onclick="goToStep(2)">
+                        <span class="step-num" id="num-step-2">2</span>
+                        <span>Wi-Fi Network</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 1: Name the Panel -->
+            <div id="step-1" class="step-pane">
+                <div class="card name-card">
+                    <div class="step-heading-row">
+                        <h2 class="step-heading">Name Your Panel</h2>
+                        <span class="field-badge">Optional</span>
+                    </div>
+                    <p class="subtitle">Give this panel a friendly name to set its easy web address, or leave blank to use the default.</p>
+
+                    <form onsubmit="goToStep2(event)">
+                        <div id="step1-error" class="status-box" role="alert" aria-live="assertive" style="margin-top: 14px; margin-bottom: 0;"></div>
+                        <div class="field name-input-wrap">
+                            <label for="panel-name">Panel Name</label>
+                            <input type="text" id="panel-name" readonly maxlength="24" placeholder="e.g. Desk, Living Room, Studio" autocomplete="off" oninput="updateUrlPreview()">
+                        </div>
+                        <div class="url-preview-box">
+                            <span>Panel URL after setup</span>
+                            <strong id="url-preview">http://aurora.local</strong>
+                        </div>
+                        <button type="submit" class="submit-btn">Next: Choose Wi-Fi &rarr;</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- STEP 2: Choose Wi-Fi Network & Enter Password -->
+            <div id="step-2" class="step-pane" hidden>
+                <div class="summary-bar">
+                    <div class="summary-bar-info">
+                        <span class="summary-label">Panel Web Address</span>
+                        <span class="summary-url" id="step2-url-summary">http://aurora.local</span>
+                    </div>
+                    <button type="button" class="edit-link-btn" onclick="goToStep(1)">Edit Name</button>
+                </div>
+
+                <div class="card" id="networks-card">
+                    <div class="section-head">
+                        <h2 class="section-title">Nearby 2.4 GHz Networks</h2>
+                        <button type="button" class="scan-btn" id="scan-btn" onclick="scanNetworks(true)">Refresh</button>
+                    </div>
+                    <div class="net-list" id="net-list">
+                        <div class="subtitle">Scanning for 2.4 GHz Wi-Fi networks...</div>
+                    </div>
+                </div>
+
+                <div class="card" id="form-card">
+                    <form onsubmit="saveWifi(event)">
+                        <div id="step2-error" class="status-box" role="alert" aria-live="assertive"></div>
+                        <div class="field">
+                            <label for="ssid">Wi-Fi Network Name (SSID)</label>
+                            <input type="text" id="ssid" required readonly maxlength="32" placeholder="Tap a network above or type SSID" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="password">Password</label>
+                            <div class="pw-wrap">
+                                <input type="password" id="password" readonly maxlength="64" placeholder="Leave blank for open network" autocomplete="off" oninput="this.classList.remove('input-err')">
+                                <button type="button" class="pw-toggle" onclick="togglePw(this)">Show</button>
+                            </div>
+                        </div>
+                        <div class="btn-row">
+                            <button type="button" class="secondary-btn" onclick="goToStep(1)">&larr; Back</button>
+                            <button type="submit" class="submit-btn" id="save-btn">Save &amp; Connect</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="footer-links">
+                <a href="/controls">&larr; Open LED Controls</a>
+                <span>URL: <strong id="footer-url">http://aurora.local</strong></span>
+            </div>
+        </div>
+
+        <div id="connect-view" class="card connect-card" hidden role="status" aria-live="polite">
+            <div id="connect-icon" class="connect-icon">
+                <div class="connect-spinner" aria-hidden="true"></div>
+            </div>
+            <h1 id="connect-title" class="connect-title">Connecting to panel...</h1>
+            <p id="connect-msg" class="connect-msg"></p>
+            <p id="connect-hint" class="connect-hint"></p>
+            <div id="connect-actions" class="connect-actions" hidden>
+                <a id="connect-url-btn" class="connect-url-btn" href="#"></a>
+                <button type="button" id="connect-copy-btn" class="connect-copy-btn" onclick="copyPanelUrl()">Copy URL</button>
+            </div>
+            <p id="connect-auto-note" class="connect-auto-note" hidden></p>
+            <button type="button" id="connect-back-btn" class="connect-back-btn" onclick="returnToSetup()" hidden>Back to Wi-Fi Setup</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('gesturestart', (e) => e.preventDefault());
+        document.addEventListener('gesturechange', (e) => e.preventDefault());
+        document.addEventListener('touchmove', (e) => {
+            if (e.touches && e.touches.length > 1) e.preventDefault();
+        }, { passive: false });
+
+        let defaultHostname = 'aurora.local';
+        let panelDeviceId = '';
+        let currentStep = 1;
+        let userHasInteracted = false;
+        let activePanelUrl = '';
+        let redirectRunId = 0;
+        let redirectCleanup = null;
+
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+
+        function scrollToTop() {
+            window.scrollTo(0, 0);
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+        }
+
+        function scrollToTopSettled() {
+            scrollToTop();
+            requestAnimationFrame(scrollToTop);
+            setTimeout(scrollToTop, 120);
+        }
+
+        function blurActiveInput() {
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+        }
+
+        function unlockInputs() {
+            document.querySelectorAll('#setup-view input[readonly]').forEach(el => {
+                el.removeAttribute('readonly');
+            });
+        }
+
+        function onFirstUserGesture() {
+            userHasInteracted = true;
+            unlockInputs();
+        }
+
+        ['touchstart', 'pointerdown', 'mousedown', 'keydown'].forEach(evt => {
+            document.addEventListener(evt, onFirstUserGesture, { capture: true, once: true, passive: true });
+        });
+
+        // Prevent captive portal / mobile browser auto-focus on load from scrolling down and opening the keyboard
+        document.addEventListener('focusin', (e) => {
+            if (!userHasInteracted && e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+                e.target.blur();
+                scrollToTopSettled();
+            }
+        }, true);
+
+        window.addEventListener('load', () => {
+            if (!userHasInteracted && document.getElementById('connect-view').hidden) {
+                if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+                    document.activeElement.blur();
+                }
+                scrollToTopSettled();
+            }
+            setTimeout(unlockInputs, 1200);
+        });
+
+        window.addEventListener('pageshow', () => {
+            if (!userHasInteracted && document.getElementById('connect-view').hidden) {
+                if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+                    document.activeElement.blur();
+                }
+                scrollToTopSettled();
+            }
+        });
+
+        function clearStepErrors() {
+            const e1 = document.getElementById('step1-error');
+            const e2 = document.getElementById('step2-error');
+            if (e1) { e1.className = 'status-box'; e1.textContent = ''; }
+            if (e2) { e2.className = 'status-box'; e2.textContent = ''; }
+        }
+
+        function goToStep(step, skipScroll) {
+            blurActiveInput();
+            userHasInteracted = true;
+            unlockInputs();
+            currentStep = step === 2 ? 2 : 1;
+
+            const step1 = document.getElementById('step-1');
+            const step2 = document.getElementById('step-2');
+            const pill1 = document.getElementById('pill-step-1');
+            const pill2 = document.getElementById('pill-step-2');
+            const num1 = document.getElementById('num-step-1');
+
+            step1.hidden = currentStep !== 1;
+            step2.hidden = currentStep !== 2;
+
+            if (currentStep === 1) {
+                pill1.className = 'step-pill active';
+                pill2.className = 'step-pill clickable';
+                num1.textContent = '1';
+            } else {
+                pill1.className = 'step-pill done clickable';
+                pill2.className = 'step-pill active';
+                num1.innerHTML = '&#10003;';
+            }
+
+            updateUrlPreview();
+            if (!skipScroll) {
+                scrollToTopSettled();
+            }
+        }
+
+        function goToStep2(e) {
+            if (e) e.preventDefault();
+            clearStepErrors();
+            goToStep(2);
+        }
+
+        function stopAutoRedirect() {
+            redirectRunId++;
+            if (typeof redirectCleanup === 'function') {
+                redirectCleanup();
+                redirectCleanup = null;
+            }
+        }
+
+        function copyPanelUrl() {
+            if (!activePanelUrl) return;
+            const btn = document.getElementById('connect-copy-btn');
+            const showCopied = () => {
+                if (!btn) return;
+                btn.textContent = 'Copied!';
+                btn.classList.add('copied');
+                setTimeout(() => {
+                    btn.textContent = 'Copy URL';
+                    btn.classList.remove('copied');
+                }, 2000);
+            };
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(activePanelUrl).then(showCopied).catch(() => fallbackCopy(activePanelUrl, showCopied));
+            } else {
+                fallbackCopy(activePanelUrl, showCopied);
+            }
+        }
+
+        function fallbackCopy(text, onSuccess) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.top = '-9999px';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                ta.setSelectionRange(0, text.length);
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                if (ok && onSuccess) onSuccess();
+            } catch (e) {}
+        }
+
+        async function probePanelReady(baseUrl) {
+            const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), 1600) : null;
+            try {
+                const res = await fetch(`${baseUrl}/api/ping?t=${Date.now()}`, {
+                    cache: 'no-store',
+                    signal: ctrl ? ctrl.signal : undefined
+                });
+                if (!res.ok) return false;
+                const data = await res.json();
+                if (!data || !data.ok || data.setupMode) return false;
+                if (panelDeviceId && data.deviceId && data.deviceId !== panelDeviceId) return false;
+                return true;
+            } catch (e) {
+                return false;
+            } finally {
+                if (timer) clearTimeout(timer);
+            }
+        }
+
+        function startAutoRedirect(host, ip, ssid) {
+            stopAutoRedirect();
+            const runId = ++redirectRunId;
+            const noteEl = document.getElementById('connect-auto-note');
+            const cleanIp = (ip && ip !== '0.0.0.0' && ip !== '192.168.4.1') ? ip : '';
+            const hostUrl = `http://${host}`;
+            const ipUrl = cleanIp ? `http://${cleanIp}` : '';
+
+            if (noteEl) {
+                noteEl.textContent = `Once your device rejoins ${ssid}, this page will open automatically...`;
+                noteEl.hidden = false;
+            }
+
+            let probing = false;
+            let attempts = 0;
+            const maxAttempts = 45;
+
+            const tryOnce = async () => {
+                if (runId !== redirectRunId || probing) return;
+                probing = true;
+                attempts++;
+                try {
+                    if (await probePanelReady(hostUrl)) {
+                        if (runId !== redirectRunId) return;
+                        if (noteEl) noteEl.textContent = `Panel is online! Opening ${hostUrl}...`;
+                        stopAutoRedirect();
+                        window.location.href = hostUrl;
+                        return;
+                    }
+                    // Fall back to direct LAN IP if mDNS .local isn't resolving (e.g. Android/Windows)
+                    if (ipUrl && attempts >= 2 && await probePanelReady(ipUrl)) {
+                        if (runId !== redirectRunId) return;
+                        if (noteEl) noteEl.textContent = `Panel is online! Opening ${ipUrl}...`;
+                        stopAutoRedirect();
+                        window.location.href = ipUrl;
+                        return;
+                    }
+                } finally {
+                    probing = false;
+                }
+                if (attempts >= maxAttempts) {
+                    stopAutoRedirect();
+                    if (noteEl) {
+                        noteEl.textContent = cleanIp
+                            ? `Tap the button above once back on ${ssid} (or try ${ipUrl}).`
+                            : `Tap the button above once you reconnect to ${ssid}.`;
+                    }
+                }
+            };
+
+            const onWake = () => {
+                if (document.visibilityState === 'visible') {
+                    tryOnce();
+                }
+            };
+            const onOnline = () => tryOnce();
+
+            let intervalId = null;
+            // Wait 3.8s so the panel finishes rebooting off the Setup AP before probing
+            const startTimer = setTimeout(() => {
+                if (runId !== redirectRunId) return;
+                window.addEventListener('online', onOnline);
+                document.addEventListener('visibilitychange', onWake);
+                tryOnce();
+                intervalId = setInterval(tryOnce, 1300);
+            }, 3800);
+
+            redirectCleanup = () => {
+                clearTimeout(startTimer);
+                if (intervalId) clearInterval(intervalId);
+                window.removeEventListener('online', onOnline);
+                document.removeEventListener('visibilitychange', onWake);
+            };
+        }
+
+        function showConnectingView(message, hint) {
+            stopAutoRedirect();
+            blurActiveInput();
+            const setupView = document.getElementById('setup-view');
+            const connectView = document.getElementById('connect-view');
+            const icon = document.getElementById('connect-icon');
+            const title = document.getElementById('connect-title');
+            const msg = document.getElementById('connect-msg');
+            const hintEl = document.getElementById('connect-hint');
+            const actions = document.getElementById('connect-actions');
+            const noteEl = document.getElementById('connect-auto-note');
+            const backBtn = document.getElementById('connect-back-btn');
+
+            icon.className = 'connect-icon';
+            icon.innerHTML = '<div class="connect-spinner" aria-hidden="true"></div>';
+            title.textContent = 'Connecting to panel...';
+            msg.textContent = message || 'Checking Wi-Fi credentials...';
+            hintEl.textContent = hint || 'Watch the LED panel — the Wi-Fi icon pulses amber while checking and turns green once connected.';
+            hintEl.hidden = false;
+            actions.hidden = true;
+            noteEl.hidden = true;
+            backBtn.hidden = true;
+
+            setupView.hidden = true;
+            connectView.hidden = false;
+            scrollToTopSettled();
+        }
+
+        function updateConnectingMessage(message) {
+            const msg = document.getElementById('connect-msg');
+            if (msg && message) msg.textContent = message;
+        }
+
+        function showConnectedView(ssid, host, ip) {
+            const setupView = document.getElementById('setup-view');
+            const connectView = document.getElementById('connect-view');
+            const icon = document.getElementById('connect-icon');
+            const title = document.getElementById('connect-title');
+            const msg = document.getElementById('connect-msg');
+            const hintEl = document.getElementById('connect-hint');
+            const actions = document.getElementById('connect-actions');
+            const urlBtn = document.getElementById('connect-url-btn');
+            const copyBtn = document.getElementById('connect-copy-btn');
+            const backBtn = document.getElementById('connect-back-btn');
+
+            const url = `http://${host}`;
+            activePanelUrl = url;
+            icon.className = 'connect-icon ok';
+            icon.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+            title.textContent = 'Panel Connected!';
+            msg.innerHTML = `Saved! Rebooting and connecting to <strong>${escapeHtml(ssid)}</strong>.<br><br>Reconnect your phone or computer to <strong>${escapeHtml(ssid)}</strong>, then open your panel:`;
+            hintEl.hidden = true;
+            urlBtn.href = url;
+            urlBtn.textContent = url;
+            copyBtn.textContent = 'Copy URL';
+            copyBtn.classList.remove('copied');
+            actions.hidden = false;
+            backBtn.hidden = true;
+
+            setupView.hidden = true;
+            connectView.hidden = false;
+            scrollToTopSettled();
+            startAutoRedirect(host, ip || '', ssid);
+        }
+
+        function showStillConnectingView(ssid, targetHost) {
+            const icon = document.getElementById('connect-icon');
+            const title = document.getElementById('connect-title');
+            const msg = document.getElementById('connect-msg');
+            const hintEl = document.getElementById('connect-hint');
+            const actions = document.getElementById('connect-actions');
+            const urlBtn = document.getElementById('connect-url-btn');
+            const copyBtn = document.getElementById('connect-copy-btn');
+            const backBtn = document.getElementById('connect-back-btn');
+
+            const url = `http://${targetHost}`;
+            activePanelUrl = url;
+            icon.className = 'connect-icon info';
+            icon.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
+            title.textContent = 'Still connecting to panel...';
+            msg.innerHTML = `Still connecting to <strong>${escapeHtml(ssid)}</strong>. If your phone dropped the setup hotspot, reconnect to <strong>${escapeHtml(ssid)}</strong> and open:`;
+            hintEl.hidden = true;
+            urlBtn.href = url;
+            urlBtn.textContent = url;
+            copyBtn.textContent = 'Copy URL';
+            copyBtn.classList.remove('copied');
+            actions.hidden = false;
+            backBtn.hidden = false;
+            scrollToTopSettled();
+            startAutoRedirect(targetHost, '', ssid);
+        }
+
+        function showSetupError(step, message, fieldEl) {
+            stopAutoRedirect();
+            const setupView = document.getElementById('setup-view');
+            const connectView = document.getElementById('connect-view');
+            const btn = document.getElementById('save-btn');
+
+            connectView.hidden = true;
+            setupView.hidden = false;
+            clearStepErrors();
+            goToStep(step, true);
+            btn.disabled = false;
+            btn.textContent = 'Save & Connect';
+
+            const box = document.getElementById(step === 1 ? 'step1-error' : 'step2-error');
+            if (box) {
+                box.className = 'status-box err';
+                box.textContent = message;
+            }
+            if (fieldEl) {
+                fieldEl.classList.add('input-err');
+            }
+
+            if (step === 1) {
+                scrollToTopSettled();
+            } else {
+                const formCard = document.getElementById('form-card');
+                if (formCard) {
+                    formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+        }
+
+        function returnToSetup() {
+            stopAutoRedirect();
+            const setupView = document.getElementById('setup-view');
+            const connectView = document.getElementById('connect-view');
+            const btn = document.getElementById('save-btn');
+
+            connectView.hidden = true;
+            setupView.hidden = false;
+            goToStep(2);
+            btn.disabled = false;
+            btn.textContent = 'Save & Connect';
+        }
+
+        function previewHostname(rawName) {
+            let slug = (rawName || '').toLowerCase().trim()
+                .replace(/[^a-z0-9 _-]+/g, '')
+                .replace(/[\s_-]+/g, '-')
+                .replace(/^-+|-+$/g, '');
+            if (!slug) return defaultHostname;
+            let host = (slug === 'aurora' || slug.startsWith('aurora-')) ? slug : `aurora-${slug}`;
+            host = host.slice(0, 32).replace(/-+$/g, '');
+            return host ? `${host}.local` : defaultHostname;
+        }
+
+        function updateUrlPreview() {
+            const nameInput = document.getElementById('panel-name');
+            if (nameInput) nameInput.classList.remove('input-err');
+            const host = previewHostname(nameInput ? nameInput.value : '');
+            const url = `http://${host}`;
+            const preview = document.getElementById('url-preview');
+            const step2Summary = document.getElementById('step2-url-summary');
+            const footer = document.getElementById('footer-url');
+            if (preview) preview.textContent = url;
+            if (step2Summary) step2Summary.textContent = url;
+            if (footer) footer.textContent = url;
+        }
+
+        async function loadPanelInfo() {
+            try {
+                const res = await fetch('/api/wifi/info');
+                if (!res.ok) return;
+                const info = await res.json();
+                if (info.defaultHostname) defaultHostname = info.defaultHostname;
+                if (info.deviceId) panelDeviceId = info.deviceId;
+                const badge = document.getElementById('panel-badge');
+                if (badge && info.apSsid) {
+                    badge.textContent = info.apSsid;
+                }
+                const nameInput = document.getElementById('panel-name');
+                if (nameInput && info.panelName) {
+                    nameInput.value = info.panelName;
+                }
+                const ssidInput = document.getElementById('ssid');
+                if (ssidInput && !ssidInput.value && info.ssid) {
+                    ssidInput.value = info.ssid;
+                }
+                updateUrlPreview();
+            } catch (e) {}
+        }
+
+        function signalText(rssi) {
+            if (rssi >= -55) return 'Excellent';
+            if (rssi >= -67) return 'Good';
+            if (rssi >= -78) return 'Fair';
+            return 'Weak';
+        }
+
+        function escapeHtml(s) {
+            return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        async function scanNetworks(userTriggered) {
+            const list = document.getElementById('net-list');
+            const btn = document.getElementById('scan-btn');
+            btn.disabled = true;
+            btn.textContent = 'Scanning...';
+            list.innerHTML = '<div class="subtitle">Scanning for 2.4 GHz Wi-Fi networks...</div>';
+            if (userTriggered) {
+                scrollToTop();
+            }
+            try {
+                const res = await fetch('/api/wifi/scan');
+                const data = await res.json();
+                if (!data.networks || data.networks.length === 0) {
+                    list.innerHTML = '<div class="subtitle">No networks found. Enter SSID manually below.</div>';
+                } else {
+                    list.innerHTML = '';
+                    data.networks.forEach(n => {
+                        const row = document.createElement('button');
+                        row.type = 'button';
+                        row.className = 'net-item';
+                        row.onclick = () => selectNetwork(n.ssid, row);
+                        const lock = n.open ? 'Open' : 'Secured';
+                        row.innerHTML = `<span class="net-ssid">${escapeHtml(n.ssid)}</span><span class="net-meta">${signalText(n.rssi)} &middot; ${lock}</span>`;
+                        list.appendChild(row);
+                    });
+                }
+            } catch (e) {
+                list.innerHTML = '<div class="subtitle">Scan failed. Enter your SSID manually below.</div>';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Refresh';
+            }
+        }
+
+        function selectNetwork(ssid, rowEl) {
+            userHasInteracted = true;
+            unlockInputs();
+            document.querySelectorAll('.net-item').forEach(el => el.classList.remove('selected'));
+            rowEl.classList.add('selected');
+            document.getElementById('ssid').value = ssid;
+            const pwInput = document.getElementById('password');
+            if (pwInput) {
+                pwInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                pwInput.focus();
+            }
+        }
+
+        function togglePw(btn) {
+            const inp = document.getElementById('password');
+            const show = inp.type === 'password';
+            inp.type = show ? 'text' : 'password';
+            btn.textContent = show ? 'Hide' : 'Show';
+        }
+
+        async function pollSaveVerification(ssid, targetHost) {
+            const nameInput = document.getElementById('panel-name');
+            const pwInput = document.getElementById('password');
+            const deadline = Date.now() + 20000;
+
+            while (Date.now() < deadline) {
+                await new Promise(r => setTimeout(r, 600));
+                try {
+                    const res = await fetch('/api/wifi/save-status');
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    if (data.status === 'verifying') {
+                        updateConnectingMessage(data.message || `Verifying Wi-Fi & checking http://${targetHost}...`);
+                        continue;
+                    }
+                    if (data.status === 'conflict') {
+                        showSetupError(
+                            1,
+                            data.message || `http://${data.hostname || targetHost} is already in use. Please enter a different Panel Name.`,
+                            nameInput
+                        );
+                        return;
+                    }
+                    if (data.status === 'wifi_failed') {
+                        showSetupError(
+                            2,
+                            data.message || `Could not connect to ${ssid}. Check the password and try again.`,
+                            pwInput
+                        );
+                        return;
+                    }
+                    if (data.status === 'ok') {
+                        if (data.deviceId) panelDeviceId = data.deviceId;
+                        const host = data.hostname || targetHost || defaultHostname;
+                        showConnectedView(ssid, host, data.ip || '');
+                        return;
+                    }
+                } catch (e) {
+                    // Brief network hiccup can happen if AP shifts channel while probing STA; keep retrying
+                }
+            }
+
+            showStillConnectingView(ssid, targetHost);
+        }
+
+        async function saveWifi(e) {
+            e.preventDefault();
+            const ssid = document.getElementById('ssid').value.trim();
+            const password = document.getElementById('password').value;
+            const nameInput = document.getElementById('panel-name');
+            const pwInput = document.getElementById('password');
+            const panelName = nameInput.value.trim();
+            const btn = document.getElementById('save-btn');
+            if (!ssid) return;
+
+            nameInput.classList.remove('input-err');
+            pwInput.classList.remove('input-err');
+            clearStepErrors();
+
+            const targetHost = previewHostname(panelName);
+            btn.disabled = true;
+            btn.textContent = 'Checking...';
+            showConnectingView(`Checking Wi-Fi & verifying http://${targetHost} is available...`);
+
+            try {
+                const res = await fetch('/api/wifi/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ssid, password, panelName })
+                });
+                const data = await res.json();
+                if (res.status === 202 || data.status === 'verifying') {
+                    if (data.message) updateConnectingMessage(data.message);
+                    await pollSaveVerification(ssid, data.hostname || targetHost);
+                    return;
+                }
+                if (res.status === 409 || data.conflict) {
+                    showSetupError(
+                        1,
+                        data.error || `http://${data.hostname || targetHost} is already in use. Please enter a different Panel Name.`,
+                        nameInput
+                    );
+                    return;
+                }
+                if (!res.ok) throw new Error(data.error || 'Failed to save');
+                if (data.deviceId) panelDeviceId = data.deviceId;
+                const host = data.hostname || defaultHostname;
+                showConnectedView(ssid, host, data.ip || '');
+            } catch (err) {
+                showSetupError(2, 'Could not save Wi-Fi settings: ' + err.message, null);
+            }
+        }
+
+        scrollToTopSettled();
+        loadPanelInfo();
+        scanNetworks(false);
+    </script>
+</body>
+</html>
