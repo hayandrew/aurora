@@ -109,10 +109,10 @@ void drawBioluminescence() {
 
     if (!animated) {
         float* bands = AudioProcessor::getFrequencyBands();
-        float fluid = (bands[0] + bands[1] + bands[3] + bands[4]) * 0.25f;
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 3200.0f, 0.0f, 1.0f);
+        float fluid = max(max(bands[0], bands[1]), max(bands[3], bands[4]));
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
         float raw = constrain(fluid * 0.60f + envNorm * 0.40f, 0.0f, 1.0f);
-        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 4.5f) : min(1.0f, dt * 1.8f);
+        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 12.0f) : min(1.0f, dt * 2.4f);
         smoothEnergy += (raw - smoothEnergy) * alpha;
     } else {
         smoothEnergy *= (1.0f - min(1.0f, dt * 2.0f));
@@ -181,8 +181,9 @@ void drawBioluminescence() {
         c.heading += (flowTurn + swayTurn) * dt;
 
         // Soft steering away from edges so invisible currents curve naturally back through the panel
-        float targetVx = cosf(c.heading) * c.speed * (1.0f + smoothEnergy * 0.55f);
-        float targetVy = sinf(c.heading) * c.speed * (1.0f + smoothEnergy * 0.55f);
+        float speedScale = animated ? 1.0f : (0.45f + smoothEnergy * 2.10f);
+        float targetVx = cosf(c.heading) * c.speed * speedScale;
+        float targetVy = sinf(c.heading) * c.speed * speedScale;
 
         const float border = 2.0f;
         if (c.x < border) targetVx += (border - c.x) * 2.4f;
@@ -200,7 +201,7 @@ void drawBioluminescence() {
 
         // Gently modulate current intensity so organisms emerge and quiet down organically
         float pulse = 0.62f + 0.38f * sinf(flowTime * (0.45f + i * 0.17f) + (float)i * 2.1f);
-        float wakeR = c.wakeRadius * (1.0f + smoothEnergy * 0.25f);
+        float wakeR = c.wakeRadius * (animated ? 1.0f : (0.80f + smoothEnergy * 0.85f));
         float invR2 = 1.0f / (wakeR * wakeR * 0.55f);
 
         int bxMin = max(0, (int)floorf(c.x - wakeR - 1.0f));

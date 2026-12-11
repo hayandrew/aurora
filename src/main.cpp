@@ -14,22 +14,23 @@
 
 void drawCenteredThreeDots(unsigned long ms) {
   FastLED.clear();
-  const float cx = (MATRIX_WIDTH - 1) / 2.0f;
-  const float cy = (MATRIX_HEIGHT - 1) / 2.0f;
-  const float spacing = 5.0f;
-  const int y0 = (int)floorf(cy);
+  const int cx = (MATRIX_WIDTH - 1) / 2;
+  const int cy = (MATRIX_HEIGHT - 1) / 2;
+  const int dxMax = (MATRIX_WIDTH % 2 == 0) ? 1 : 0;
+  const int dyMax = (MATRIX_HEIGHT % 2 == 0) ? 1 : 0;
+  const int spacing = (MATRIX_WIDTH % 2 == 0) ? 5 : 4;
 
   for (int i = 0; i < 3; i++) {
-    int x0 = (int)floorf(cx + (i - 1) * spacing);
+    int x0 = cx + (i - 1) * spacing;
     float phase = ms / 150.0f - i * 1.5f;
     float pulse = (sinf(phase) + 1.0f) / 2.0f;
     uint8_t brightness = (uint8_t)(50 + 205 * pulse);
     CRGB color(0, brightness, brightness);
 
-    for (int dy = 0; dy <= 1; dy++) {
-      int y = y0 + dy;
+    for (int dy = 0; dy <= dyMax; dy++) {
+      int y = cy + dy;
       if (y < 0 || y >= MATRIX_HEIGHT) continue;
-      for (int dx = 0; dx <= 1; dx++) {
+      for (int dx = 0; dx <= dxMax; dx++) {
         int x = x0 + dx;
         if (x < 0 || x >= MATRIX_WIDTH) continue;
         leds[getLEDIndex(x, y)] = color;
@@ -255,7 +256,7 @@ void loop() {
       if (isSystemOn) {
           Serial.println("[System] Waking up...");
           esp_wifi_set_ps(WIFI_PS_NONE);
-          if (!LEDManager::isDrawingMode() && !LEDManager::isAnimatedMode()) {
+          if (!LEDManager::isDrawingMode() && !LEDManager::isCountdownMode() && !LEDManager::isAnimatedMode()) {
               AudioProcessor::resume();
           }
           LEDManager::markDirty();
@@ -277,6 +278,7 @@ void loop() {
   }
 
   bool isDrawing = LEDManager::isDrawingMode();
+  bool isCountdown = LEDManager::isCountdownMode();
   bool isAnimated = LEDManager::isAnimatedMode();
   VisualizerMode currentMode = LEDManager::getActiveMode();
 
@@ -290,6 +292,7 @@ void loop() {
                      currentMode == MODE_SPECTRUM_LINEAR ||
                      currentMode == MODE_PULSING_TUNNEL ||
                      currentMode == MODE_STARFIELD ||
+                     currentMode == MODE_EYES ||
                      currentMode == MODE_FIREWORKS ||
                      currentMode == MODE_SPARKLES ||
                      currentMode == MODE_SNOW ||
@@ -306,7 +309,7 @@ void loop() {
                      currentMode == MODE_PRIDE_FLAG ||
                      currentMode == MODE_DIAGNOSTIC_HEART ||
                      currentMode == MODE_BLOCKS);
-    if (!isDrawing && !isAnimated && needsFft) {
+    if (!isDrawing && !isCountdown && !isAnimated && needsFft) {
       unsigned long nowFft = millis();
       if (FFT_MIN_INTERVAL_MS == 0 || (nowFft - lastFftMs >= FFT_MIN_INTERVAL_MS)) {
         lastFftMs = nowFft;
@@ -333,7 +336,7 @@ void loop() {
     lastModeSwitch = millis();
   }
 
-  if (!isDrawing && !LEDManager::isClockMode(currentMode) && LEDManager::getAutoCycle() &&
+  if (!isDrawing && !isCountdown && !LEDManager::isClockMode(currentMode) && LEDManager::getAutoCycle() &&
       (millis() - lastModeSwitch >= AUTO_CYCLE_INTERVAL_MS)) {
     lastModeSwitch = millis();
     LEDManager::nextMode(false);
@@ -351,7 +354,7 @@ void loop() {
   // 3. Handle Serial commands to switch modes manually
   if (Serial.available()) {
     char c = Serial.read();
-    if (!isDrawing) {
+    if (!isDrawing && !isCountdown) {
       if (c == 'n' || c == ' ') {
         LEDManager::nextMode();
         lastModeSwitch = millis();
@@ -367,7 +370,7 @@ void loop() {
   unsigned long nowMs = millis();
   if (nowMs - lastFrameMs >= TARGET_FRAME_MS) {
     lastFrameMs = nowMs;
-    if (!isDrawing && isAnimated) {
+    if (!isDrawing && !isCountdown && isAnimated) {
       AudioProcessor::updateSimulated();
     }
     LEDManager::update();

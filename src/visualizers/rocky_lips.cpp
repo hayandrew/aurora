@@ -145,17 +145,17 @@ void drawRockyLips() {
     bool animated = LEDManager::isAnimatedMode();
     if (!animated) {
         float* bands = AudioProcessor::getFrequencyBands();
-        float groove = (bands[0] + bands[1] + bands[2]) * 0.30f;
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 3200.0f, 0.0f, 1.0f);
-        float raw = constrain(groove * 0.5f + envNorm * 0.5f, 0.0f, 1.0f);
-        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 6.5f) : min(1.0f, dt * 2.2f);
+        float groove = max(max(bands[0], bands[1]), bands[2]);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
+        float raw = constrain(groove * 0.60f + envNorm * 0.45f, 0.0f, 1.0f);
+        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 13.0f) : min(1.0f, dt * 3.2f);
         smoothEnergy += (raw - smoothEnergy) * alpha;
     } else {
         smoothEnergy *= (1.0f - min(1.0f, dt * 2.5f));
     }
 
-    glossPhase += dt * (1.8f + smoothEnergy * 1.4f);
-    stateTimer += dt * (1.0f + smoothEnergy * 0.25f);
+    glossPhase += dt * (animated ? 1.8f : (1.0f + smoothEnergy * 4.8f));
+    stateTimer += dt * (animated ? 1.0f : (0.55f + smoothEnergy * 2.45f));
 
     float targetCurve = 0.08f;
     float targetPurse = 0.0f;
@@ -218,10 +218,11 @@ void drawRockyLips() {
     const float smileWiden = max(0.0f, smileCurveAmt) * 0.40f;
     const float frownNarrow = max(0.0f, -smileCurveAmt) * 0.22f;
     const float lipHalfW = 4.65f + smileWiden - frownNarrow - purseAmt * 1.65f;
+    const float liveScale = curScale * (animated ? 1.0f : (0.94f + smoothEnergy * 0.30f));
     const float cosA = cosf(-curAngle);
     const float sinA = sinf(-curAngle);
-    const float invScale = 1.0f / max(0.35f, curScale);
-    const float edgeSharpness = 1.55f * curScale; // Keeps 1px crisp anti-aliased border at all zoom levels
+    const float invScale = 1.0f / max(0.35f, liveScale);
+    const float edgeSharpness = 1.55f * liveScale; // Keeps 1px crisp anti-aliased border at all zoom levels
 
     // Pitch-black cinema screen background + analytical anti-aliased glossy red lips
     for (uint8_t y = 0; y < MATRIX_HEIGHT; y++) {

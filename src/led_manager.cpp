@@ -20,6 +20,8 @@ static bool autoCycleEnabled = false;
 static uint8_t currentBrightness = 102; // 40% (102/255)
 static bool modeUseHue[MODE_COUNT] = {false};
 static uint16_t modeHue[MODE_COUNT] = {0};
+static bool countdownUseHue = false;
+static uint16_t countdownHue = 180;
 static bool clock24Hour = (CLOCK_24_HOUR != 0);
 static String timezoneId = "auto";
 static String timezonePosix = TIMEZONE_POSIX;
@@ -545,7 +547,7 @@ const char* getModeName(VisualizerMode mode) {
         case MODE_EVENT_HORIZON:      return "Event Horizon";
         case MODE_LIQUID_SPECTRUM:    return "Liquid Spectrum";
         case MODE_THE_ABYSS:          return "The Abyss";
-        case MODE_ROCKY_LIPS:         return "Rocky Lips";
+        case MODE_ROCKY_LIPS:         return "Let There Be Lips";
         case MODE_ONE_PIECE:          return "One Piece";
         case MODE_PRIDE_FLAG:         return "Pride Flag";
         case MODE_DIAGNOSTIC_HEART:   return "Beating Heart";
@@ -623,6 +625,32 @@ bool isActiveFullColor() {
 
 uint8_t getActiveHue() {
     return hueDegreesToFastLEDHue(getModeHue(currentMode));
+}
+
+bool getCountdownUseHue() {
+    return countdownUseHue;
+}
+
+void setCountdownUseHue(bool useHue, bool saveToPrefs) {
+    countdownUseHue = useHue;
+    if (saveToPrefs) {
+        SettingsManager::saveCountdownColor(countdownUseHue, countdownHue);
+    }
+}
+
+uint16_t getCountdownHue() {
+    return countdownHue;
+}
+
+void setCountdownHue(uint16_t hue, bool saveToPrefs) {
+    countdownHue = hue % 360;
+    if (saveToPrefs) {
+        SettingsManager::saveCountdownColor(countdownUseHue, countdownHue);
+    }
+}
+
+uint8_t getCountdownFastLEDHue() {
+    return hueDegreesToFastLEDHue(countdownHue);
 }
 
 bool isClock24Hour() {

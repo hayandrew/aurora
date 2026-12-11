@@ -254,19 +254,19 @@ void drawOnePiece() {
 
     if (!animated) {
         float* bands = AudioProcessor::getFrequencyBands();
-        float voice = (bands[1] + bands[2] + bands[3]) * 0.34f;
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 2600.0f, 0.0f, 1.0f);
-        float raw = constrain(voice * 0.50f + envNorm * 0.50f, 0.0f, 1.0f);
-        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 14.0f) : min(1.0f, dt * 6.5f);
+        float voice = max(max(bands[0], bands[1]), max(bands[2], bands[3]));
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1500.0f, 0.0f, 1.0f);
+        float raw = constrain(voice * 0.60f + envNorm * 0.45f, 0.0f, 1.0f);
+        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 14.0f) : min(1.0f, dt * 4.0f);
         smoothEnergy += (raw - smoothEnergy) * alpha;
     } else {
         smoothEnergy *= (1.0f - min(1.0f, dt * 3.0f));
     }
 
-    animTime += dt;
+    animTime += dt * (animated ? 1.0f : (0.55f + smoothEnergy * 1.95f));
 
     // --- Periodic Camera Zoom & Tilt ---
-    camTimer += dt * (1.0f + smoothEnergy * 0.25f);
+    camTimer += dt * (animated ? 1.0f : (0.55f + smoothEnergy * 1.95f));
     if (camMoving) {
         float p = smoothstep01(camTimer / camDuration);
         curScale = startScale + (targetScale - startScale) * p;
@@ -293,8 +293,8 @@ void drawOnePiece() {
     float floatX = sinf(animTime * 0.82f) * 0.14f * floatAmp;
     float floatY = sinf(animTime * 1.25f + 0.7f) * 0.11f * floatAmp;
     float liveAngle = curAngle + sinf(animTime * 0.95f) * 0.045f;
-    float liveScale = curScale * (1.0f + sinf(animTime * 1.15f) * 0.02f + smoothEnergy * 0.05f);
-    float wavePhase = animTime * (1.1f + smoothEnergy * 0.8f);
+    float liveScale = curScale * (1.0f + sinf(animTime * 1.15f) * 0.02f + (animated ? 0.0f : (smoothEnergy * 0.22f)));
+    float wavePhase = animTime * (animated ? 1.1f : (0.75f + smoothEnergy * 2.1f));
 
     const float cx = ((float)MATRIX_WIDTH - 1.0f) * 0.5f;
     const float cy = ((float)MATRIX_HEIGHT - 1.0f) * 0.5f;

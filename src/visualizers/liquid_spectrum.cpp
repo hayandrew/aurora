@@ -75,17 +75,17 @@ void drawLiquidSpectrum() {
 
     if (!animated) {
         float* bands = AudioProcessor::getFrequencyBands();
-        float flow = (bands[0] + bands[1] + bands[2] + bands[3]) * 0.26f;
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 3200.0f, 0.0f, 1.0f);
-        float raw = constrain(flow * 0.55f + envNorm * 0.45f, 0.0f, 1.0f);
-        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 6.0f) : min(1.0f, dt * 2.0f);
+        float flow = max(max(bands[0], bands[1]), max(bands[2], bands[3]));
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
+        float raw = constrain(flow * 0.60f + envNorm * 0.45f, 0.0f, 1.0f);
+        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 11.0f) : min(1.0f, dt * 2.4f);
         smoothEnergy += (raw - smoothEnergy) * alpha;
     } else {
         smoothEnergy *= (1.0f - min(1.0f, dt * 2.5f));
     }
 
-    // Slow organic drift with incommensurate time frequencies so patterns never visibly repeat
-    flowTime += dt * (0.34f + smoothEnergy * 0.42f);
+    // Calm oil drift when quiet in Sound mode, surging smoothly with music
+    flowTime += dt * (animated ? 0.34f : (0.16f + smoothEnergy * 1.45f));
     float t1 = flowTime * 1.000f;
     float t2 = flowTime * 0.6180339f; // Golden ratio conjugate
     float t3 = flowTime * 0.4142135f; // sqrt(2) - 1
@@ -120,11 +120,11 @@ void drawLiquidSpectrum() {
                        + 0.45f * cosf(sqrtf(qx * qx + qy * qy) * 2.25f - t2 * 1.4f)
                        + 0.30f * sinf((qx - qy) * 2.10f + t3 * 1.1f);
 
-            float phase = film * 0.58f + t4 * 0.35f + smoothEnergy * 0.14f;
+            float phase = film * 0.58f + t4 * 0.35f + smoothEnergy * 0.85f;
 
             // Specular sheen modulation creates fluid dark petrol pockets & bright iridescent crests
             float ridge = 0.5f + 0.5f * cosf((wx2 - wy2) * 1.35f + film * 1.1f);
-            float sheen = constrain(0.32f + ridge * 0.62f + smoothEnergy * 0.16f, 0.0f, 1.0f);
+            float sheen = constrain((animated ? 0.32f : 0.22f) + ridge * 0.58f + smoothEnergy * 0.42f, 0.0f, 1.0f);
 
             leds[getLEDIndex(x, y)] = sampleOilPalette(phase, sheen, fullColor, customHue);
         }

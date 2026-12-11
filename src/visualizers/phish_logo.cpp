@@ -138,22 +138,22 @@ void drawPhishLogo() {
 
     if (!animated) {
         float* bands = AudioProcessor::getFrequencyBands();
-        float groove = (bands[0] + bands[1] + bands[2] + bands[3]) * 0.28f;
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 2800.0f, 0.0f, 1.0f);
-        float raw = constrain(groove * 0.55f + envNorm * 0.45f, 0.0f, 1.0f);
-        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 7.5f) : min(1.0f, dt * 2.5f);
+        float groove = max(max(bands[0], bands[1]), max(bands[2], bands[3]));
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
+        float raw = constrain(groove * 0.60f + envNorm * 0.45f, 0.0f, 1.0f);
+        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 12.0f) : min(1.0f, dt * 2.8f);
         smoothEnergy += (raw - smoothEnergy) * alpha;
     } else {
         smoothEnergy *= (1.0f - min(1.0f, dt * 2.5f));
     }
 
-    // Continuously shift the psychedelic gradient bands (speeds up smoothly with music)
-    float flowSpeed = animated ? 26.0f : (30.0f + smoothEnergy * 75.0f);
+    // Continuously shift the psychedelic gradient bands (calm when quiet, surging with music)
+    float flowSpeed = animated ? 26.0f : (12.0f + smoothEnergy * 165.0f);
     gradPhase += flowSpeed * dt;
     if (gradPhase >= 256.0f) gradPhase -= 256.0f;
 
     // Smooth randomized zoom (0.72x zoomed out .. 1.55x zoomed in), pan, and tilt
-    float camRate = animated ? 1.0f : (1.0f + smoothEnergy * 0.45f);
+    float camRate = animated ? 1.0f : (0.50f + smoothEnergy * 2.05f);
     if (!camInit) {
         camInit = true;
         camTimer = camHoldDuration;
@@ -181,7 +181,7 @@ void drawPhishLogo() {
     curCamCol += (targetCamCol - curCamCol) * camLerp;
     curCamRow += (targetCamRow - curCamRow) * camLerp;
 
-    float zoom = curZoom;
+    float zoom = curZoom * (animated ? 1.0f : (0.95f + smoothEnergy * 0.24f));
     float invZoom = 1.0f / zoom;
     float cosT = cosf(curTilt);
     float sinT = sinf(curTilt);

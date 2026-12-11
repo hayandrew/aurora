@@ -128,24 +128,25 @@ void drawSnow() {
         float* bands = AudioProcessor::getFrequencyBands();
         float bass = max(bands[0], bands[1]);
         float treble = max(bands[4], bands[5]);
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 3400.0f, 0.0f, 1.0f);
-        float raw = constrain(bass * 0.35f + treble * 0.35f + envNorm * 0.30f, 0.0f, 1.0f);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
+        float raw = constrain(bass * 0.40f + treble * 0.35f + envNorm * 0.35f, 0.0f, 1.0f);
         if (raw > smoothEnergy) {
-            smoothEnergy = smoothEnergy * 0.90f + raw * 0.10f;
+            smoothEnergy = smoothEnergy * 0.62f + raw * 0.38f;
         } else {
-            smoothEnergy = smoothEnergy * 0.97f + raw * 0.03f;
+            smoothEnergy = smoothEnergy * 0.92f + raw * 0.08f;
         }
         audioEnergy = smoothEnergy;
     } else {
         smoothEnergy *= 0.95f;
     }
 
-    // Serene wind blowing consistently to the RIGHT (+x) at a gentle cinematic angle (~28-38 deg),
-    // slowly swelling and easing like real winter gusts
-    gustPhase += dt * 0.28f;
+    // Serene wind blowing consistently to the RIGHT (+x), calm when quiet and gusting boldly on sound
+    gustPhase += dt * (animated ? 0.28f : (0.20f + audioEnergy * 0.95f));
     float gustWave = 0.5f + 0.5f * sinf(gustPhase) * 0.72f + 0.14f * sinf(gustPhase * 2.31f + 1.2f);
-    float windRight = (0.68f + gustWave * 0.58f) + audioEnergy * 0.65f; // Always gently positive (+x)
-    float fallMult = 1.0f + audioEnergy * 0.25f;
+    float windRight = animated
+        ? (0.68f + gustWave * 0.58f)
+        : ((0.28f + gustWave * 0.30f) + audioEnergy * 2.85f);
+    float fallMult = animated ? 1.0f : (0.52f + audioEnergy * 1.95f);
 
     for (int i = 0; i < NUM_FLAKES; i++) {
         SnowFlake& f = flakes[i];
@@ -180,7 +181,7 @@ void drawSnow() {
 
         // Smooth, steady brightness floor keeps distant flakes above WS2812B low-bit flicker
         float glint = 0.5f + 0.5f * sinf(f.glintPhase);
-        float baseBri = 64.0f + f.depth * f.depth * 165.0f + glint * (10.0f + f.depth * 12.0f) + audioEnergy * 10.0f;
+        float baseBri = 64.0f + f.depth * f.depth * 165.0f + glint * (10.0f + f.depth * 12.0f) + audioEnergy * 55.0f;
         uint8_t bri = (uint8_t)constrain((int)(baseBri * edgeAlpha), 0, 255);
 
         CRGB col;

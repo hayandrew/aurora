@@ -283,17 +283,17 @@ void drawDancingBears() {
 
     if (!animated) {
         float* bands = AudioProcessor::getFrequencyBands();
-        float groove = (bands[0] + bands[1] + bands[2] + bands[3]) * 0.28f;
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 2800.0f, 0.0f, 1.0f);
-        float raw = constrain(groove * 0.55f + envNorm * 0.45f, 0.0f, 1.0f);
-        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 7.5f) : min(1.0f, dt * 2.5f);
+        float groove = max(max(bands[0], bands[1]), max(bands[2], bands[3]));
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
+        float raw = constrain(groove * 0.60f + envNorm * 0.45f, 0.0f, 1.0f);
+        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 12.0f) : min(1.0f, dt * 2.8f);
         smoothEnergy += (raw - smoothEnergy) * alpha;
     } else {
         smoothEnergy *= (1.0f - min(1.0f, dt * 2.5f));
     }
 
-    float marchSpeed = animated ? 3.4f : (3.8f + smoothEnergy * 5.2f);
-    float stepRate   = animated ? 4.4f : (4.8f + smoothEnergy * 5.6f);
+    float marchSpeed = animated ? 3.4f : (1.6f + smoothEnergy * 8.8f);
+    float stepRate   = animated ? 4.4f : (2.1f + smoothEnergy * 9.8f);
 
     scrollPos += marchSpeed * dt;
     const float cycleSpan = (float)NUM_PALETTES * BEAR_PITCH;

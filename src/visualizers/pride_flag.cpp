@@ -95,17 +95,17 @@ void drawPrideFlag() {
     } else {
         float* bands = AudioProcessor::getFrequencyBands();
         float bass = max(bands[0], bands[1]);
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 3200.0f, 0.0f, 1.0f);
-        float targetWind = constrain(0.28f + bass * 0.52f + envNorm * 0.30f, 0.28f, 1.0f);
-        float alpha = (targetWind > windStrength) ? min(1.0f, dt * 6.5f) : min(1.0f, dt * 2.2f);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
+        float targetWind = constrain(0.10f + bass * 0.85f + envNorm * 0.50f, 0.10f, 1.45f);
+        float alpha = (targetWind > windStrength) ? min(1.0f, dt * 12.0f) : min(1.0f, dt * 2.8f);
         windStrength += (targetWind - windStrength) * alpha;
     }
 
     // Traveling wind waves sweep left -> right along the cloth
     static float windPhase = 0.0f;
     static float flutterPhase = 0.0f;
-    windPhase    += (2.4f + windStrength * 3.8f) * dt;
-    flutterPhase += (4.3f + windStrength * 5.2f) * dt;
+    windPhase    += (animated ? (2.4f + windStrength * 3.8f) : (1.1f + windStrength * 6.8f)) * dt;
+    flutterPhase += (animated ? (4.3f + windStrength * 5.2f) : (2.0f + windStrength * 8.5f)) * dt;
     if (windPhase > 628.3185f)    windPhase    -= 628.3185f;
     if (flutterPhase > 628.3185f) flutterPhase -= 628.3185f;
 

@@ -54,18 +54,25 @@ void drawEyes() {
     // Audio reaction (active in Sound Reactive mode; calm autonomous animation in Animated mode)
     static float soundWiden = 0.0f;
     static float lastPeak = 0.0f;
-    if (!LEDManager::isAnimatedMode()) {
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 3200.0f, 0.0f, 1.0f);
+    static unsigned long lastSoundGlanceMs = 0;
+    bool animated = LEDManager::isAnimatedMode();
+    if (!animated) {
+        float* bands = AudioProcessor::getFrequencyBands();
+        float bandHit = max(max(bands[0], bands[1]), bands[2]);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1500.0f, 0.0f, 1.0f);
+        float rawEnergy = constrain(bandHit * 0.60f + envNorm * 0.45f, 0.0f, 1.0f);
         float peak = AudioProcessor::getPeakAmplitude();
         float delta = peak - lastPeak;
         lastPeak = peak;
 
-        // Subtle widening ("perking up") with audio intensity
-        float targetWiden = constrain(envNorm * 0.65f, 0.0f, 0.65f);
-        soundWiden = soundWiden * 0.82f + targetWiden * 0.18f;
+        // Bold widening ("perking up") with audio intensity
+        float targetWiden = constrain(rawEnergy * 1.15f, 0.0f, 1.15f);
+        float wAlpha = (targetWiden > soundWiden) ? min(1.0f, dt * 13.0f) : min(1.0f, dt * 3.5f);
+        soundWiden += (targetWiden - soundWiden) * wAlpha;
 
-        // Occasional quick glance on sudden loud sound transient
-        if (delta > 650.0f && nextLookMs > 0 && (nowMs + 700UL >= nextLookMs)) {
+        // Snappy glance on sound transients / beats
+        if ((delta > 320.0f || rawEnergy > 0.48f) && (nowMs - lastSoundGlanceMs >= 320UL)) {
+            lastSoundGlanceMs = nowMs;
             nextLookMs = nowMs;
         }
     } else {

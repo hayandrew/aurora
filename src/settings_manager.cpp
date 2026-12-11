@@ -82,6 +82,14 @@ namespace SettingsManager {
             LEDManager::setModeHue((VisualizerMode)i, hueArr[i], false);
         }
 
+        // Load saved Countdown custom hue
+        preferences.begin("led-viz", true);
+        bool savedCdUseHue = preferences.getBool("cd_use_hue", false);
+        uint16_t savedCdHue = preferences.getUShort("cd_hue", 180) % 360;
+        preferences.end();
+        LEDManager::setCountdownUseHue(savedCdUseHue, false);
+        LEDManager::setCountdownHue(savedCdHue, false);
+
         // Load saved Drawing 16x16 slots (0..DRAWING_SLOT_COUNT-1) and active slot index
         preferences.begin("drawing", false);
         uint8_t savedSlot = preferences.getUChar("active", 0);
@@ -239,6 +247,15 @@ namespace SettingsManager {
         preferences.end();
         Serial.printf("[Settings] Mode %d color saved: useHue=%s, hue=%u\n",
                       (int)mode, useHue ? "ON" : "OFF", (unsigned int)(hue % 360));
+    }
+
+    void saveCountdownColor(bool useHue, uint16_t hue) {
+        preferences.begin("led-viz", false);
+        preferences.putBool("cd_use_hue", useHue);
+        preferences.putUShort("cd_hue", hue % 360);
+        preferences.end();
+        Serial.printf("[Settings] Countdown color saved: useHue=%s, hue=%u\n",
+                      useHue ? "ON" : "OFF", (unsigned int)(hue % 360));
     }
 
     void saveDrawingSlotIndex(uint8_t slot) {

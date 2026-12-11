@@ -30,24 +30,25 @@ void drawLavaLamp() {
 
     // Heavily smoothed audio energy (liquid inertia) so blobs speed up gently with sound
     // without causing any brightness flicker
+    bool animated = LEDManager::isAnimatedMode();
     static float smoothEnergy = 0.0f;
-    if (LEDManager::isAnimatedMode()) {
-        smoothEnergy *= 0.96f;
+    if (animated) {
+        smoothEnergy *= 0.95f;
     } else {
         float* bands = AudioProcessor::getFrequencyBands();
         float bass = max(bands[0], bands[1]);
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 3200.0f, 0.0f, 1.0f);
-        float raw = constrain(bass * 0.65f + envNorm * 0.35f, 0.0f, 1.0f);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
+        float raw = constrain(bass * 0.65f + envNorm * 0.40f, 0.0f, 1.0f);
         if (raw > smoothEnergy) {
-            smoothEnergy = smoothEnergy * 0.92f + raw * 0.08f;
+            smoothEnergy = smoothEnergy * 0.68f + raw * 0.32f;
         } else {
-            smoothEnergy = smoothEnergy * 0.97f + raw * 0.03f;
+            smoothEnergy = smoothEnergy * 0.92f + raw * 0.08f;
         }
     }
 
-    // Slow, hypnotic lava motion (~0.34 rad/s calm, up to ~0.64 rad/s with lively music)
+    // Calm slow lava drift when quiet in Sound mode, surging smoothly with music
     static float timeOffset = 0.0f;
-    float speed = 0.34f + smoothEnergy * 0.30f;
+    float speed = animated ? 0.34f : (0.18f + smoothEnergy * 1.45f);
     timeOffset += speed * dt;
 
     blobs[0].x = 3.8f  + sinf(timeOffset * 0.75f) * 1.6f;
@@ -62,9 +63,9 @@ void drawLavaLamp() {
     blobs[3].x = 5.6f  + cosf(timeOffset * 0.92f + 2.1f) * 1.9f;
     blobs[3].y = centerY + cosf(timeOffset * 1.22f + 0.4f) * 6.2f;
 
-    // Gentle, frame-rate-independent color drift (or locked to custom hue)
+    // Gentle, frame-rate-independent color drift (accelerates with sound)
     static float hueOffset = 0.0f;
-    hueOffset += (2.4f + smoothEnergy * 1.2f) * dt;
+    hueOffset += (animated ? 2.4f : (1.5f + smoothEnergy * 14.0f)) * dt;
     if (hueOffset >= 256.0f) hueOffset -= 256.0f;
 
     bool fullColor = LEDManager::isActiveFullColor();
@@ -73,13 +74,15 @@ void drawLavaLamp() {
     uint8_t coreHue = fullColor ? (uint8_t)(blobHue + 14) : customHue;
     uint8_t bgHue   = fullColor ? (uint8_t)(blobHue + 104) : customHue;
 
-    CRGB bgColor = CHSV(bgHue, 240, 18);
+    CRGB bgColor = CHSV(bgHue, 240, (uint8_t)(16 + smoothEnergy * 24.0f));
 
+    float radScale = animated ? 1.0f : (0.86f + smoothEnergy * 0.34f);
+    float radSqScale = radScale * radScale;
     float radSq[4] = {
-        blobs[0].r * blobs[0].r,
-        blobs[1].r * blobs[1].r,
-        blobs[2].r * blobs[2].r,
-        blobs[3].r * blobs[3].r
+        blobs[0].r * blobs[0].r * radSqScale,
+        blobs[1].r * blobs[1].r * radSqScale,
+        blobs[2].r * blobs[2].r * radSqScale,
+        blobs[3].r * blobs[3].r * radSqScale
     };
 
     for (uint8_t x = 0; x < MATRIX_WIDTH; x++) {

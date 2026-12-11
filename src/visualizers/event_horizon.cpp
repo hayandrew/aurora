@@ -145,16 +145,16 @@ void drawEventHorizon() {
 
     if (!animated) {
         float* bands = AudioProcessor::getFrequencyBands();
-        float bass = (bands[0] + bands[1]) * 0.45f;
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 3000.0f, 0.0f, 1.0f);
-        float raw = constrain(bass * 0.6f + envNorm * 0.4f, 0.0f, 1.0f);
-        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 8.0f) : min(1.0f, dt * 2.6f);
+        float bass = max(bands[0], bands[1]);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
+        float raw = constrain(bass * 0.60f + envNorm * 0.45f, 0.0f, 1.0f);
+        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 12.0f) : min(1.0f, dt * 2.8f);
         smoothEnergy += (raw - smoothEnergy) * alpha;
     } else {
         smoothEnergy *= (1.0f - min(1.0f, dt * 2.5f));
     }
 
-    ringPhase += dt * (1.25f + smoothEnergy * 1.4f);
+    ringPhase += dt * (animated ? 1.25f : (0.65f + smoothEnergy * 3.4f));
 
     const float cx = ((float)MATRIX_WIDTH - 1.0f) * 0.5f;
     const float cy = ((float)MATRIX_HEIGHT - 1.0f) * 0.5f;
@@ -175,8 +175,10 @@ void drawEventHorizon() {
         float normR = max(0.28f, p.radius / maxR);
         // Fast algebraic Keplerian-inspired acceleration (zero powf)
         float invNormR = 1.0f / normR;
-        float angularVel = p.baseSpeed * invNormR * (0.75f + 0.25f * invNormR) * (0.72f + smoothEnergy * 0.55f);
-        float radialVel = p.infallRate * (0.4f + 0.6f * invNormR) * (0.75f + smoothEnergy * 0.45f);
+        float angScale = animated ? 0.72f : (0.42f + smoothEnergy * 1.95f);
+        float radScale = animated ? 0.75f : (0.45f + smoothEnergy * 1.65f);
+        float angularVel = p.baseSpeed * invNormR * (0.75f + 0.25f * invNormR) * angScale;
+        float radialVel = p.infallRate * (0.4f + 0.6f * invNormR) * radScale;
 
         p.angle += angularVel * dt;
         if (p.angle > 6.2831853f) p.angle -= 6.2831853f;
@@ -227,7 +229,7 @@ void drawEventHorizon() {
     float sp1 = sinf(p1), cp1 = cosf(p1);
     float sp2 = sinf(p2), cp2 = cosf(p2);
     float sp3 = sinf(p3), cp3 = cosf(p3);
-    float energyGain = 0.68f + smoothEnergy * 0.38f;
+    float energyGain = animated ? 0.68f : (0.44f + smoothEnergy * 0.95f);
 
     // Render black hole void, fluctuating photon ring, and spiraling particle trails (zero trig/sqrtf/expf)
     for (int y = 0; y < MATRIX_HEIGHT; y++) {

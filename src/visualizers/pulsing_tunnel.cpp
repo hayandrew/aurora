@@ -60,15 +60,17 @@ void drawPulsingTunnel() {
     if (dt < 0.001f || dt > 0.10f) dt = 0.016f;
     lastMs = nowMs;
 
+    bool animated = LEDManager::isAnimatedMode();
     float* bands = AudioProcessor::getFrequencyBands();
-    float bassVal = max(bands[0], bands[1]);
+    float envNorm = animated ? 0.0f : constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
+    float bassVal = animated ? max(bands[0], bands[1]) : constrain(max(bands[0], bands[1]) * 0.65f + envNorm * 0.45f, 0.0f, 1.0f);
     float midVal  = (bands[2] + bands[3] + bands[4]) / 3.0f;
 
-    // Smooth audio energy with liquid inertia so brightness stays lush and atmospheric
+    // Smooth audio energy with snappy beat attack and musical release
     static float smoothBass = 0.0f;
     static float smoothMid  = 0.0f;
-    float bassAlpha = (bassVal > smoothBass) ? min(1.0f, dt * 11.0f) : min(1.0f, dt * 3.8f);
-    float midAlpha  = (midVal  > smoothMid)  ? min(1.0f, dt * 9.0f)  : min(1.0f, dt * 3.2f);
+    float bassAlpha = (bassVal > smoothBass) ? min(1.0f, dt * 14.0f) : min(1.0f, dt * 3.5f);
+    float midAlpha  = (midVal  > smoothMid)  ? min(1.0f, dt * 11.0f) : min(1.0f, dt * 3.0f);
     smoothBass += (bassVal - smoothBass) * bassAlpha;
     smoothMid  += (midVal  - smoothMid)  * midAlpha;
 
@@ -79,15 +81,15 @@ void drawPulsingTunnel() {
     static float thickPhase  = 0.0f; // Variable stripe thickness breathing
     static float hueDrift    = 145.0f;
 
-    float travelSpeed = 3.2f + smoothBass * 5.2f;
+    float travelSpeed = animated ? (3.2f + smoothBass * 5.2f) : (1.35f + smoothBass * 10.5f);
     travelPhase += travelSpeed * dt;
     if (travelPhase > 628.3185f) travelPhase -= 628.3185f;
 
-    steerPhase += (0.55f + smoothMid * 0.35f) * dt;
-    twistPhase += (0.38f + smoothBass * 0.25f) * dt;
-    thickPhase += 0.48f * dt;
+    steerPhase += (animated ? (0.55f + smoothMid * 0.35f) : (0.28f + smoothMid * 1.15f)) * dt;
+    twistPhase += (animated ? (0.38f + smoothBass * 0.25f) : (0.22f + smoothBass * 1.10f)) * dt;
+    thickPhase += (animated ? 0.48f : (0.28f + smoothBass * 0.95f)) * dt;
 
-    hueDrift += (9.0f + smoothMid * 16.0f) * dt;
+    hueDrift += (animated ? (9.0f + smoothMid * 16.0f) : (5.0f + smoothMid * 36.0f)) * dt;
     if (hueDrift >= 256.0f) hueDrift -= 256.0f;
 
     // Sweeping vanishing point (smooth figure-8 / curved turns across the 16x16 matrix)
@@ -111,8 +113,8 @@ void drawPulsingTunnel() {
                         ? CHSV((uint8_t)(baseHue + 38), 215, (uint8_t)(46 + smoothBass * 42.0f))
                         : CRGB(CHSV(customHue, 225, (uint8_t)(40 + smoothBass * 38.0f)));
 
-    // Keep tunnel richly visible during quiet moments and punchy on beats
-    float energyBri = 0.56f + 0.44f * smoothBass;
+    // Keep tunnel calm & moody when quiet and punchy on beats
+    float energyBri = animated ? (0.56f + 0.44f * smoothBass) : (0.38f + 0.62f * smoothBass);
     float turnBendX = turnX * 0.30f;
     float turnBendY = turnY * 0.30f;
     float travelHalf = travelPhase * 0.55f;

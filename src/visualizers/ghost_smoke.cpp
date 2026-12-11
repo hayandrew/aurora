@@ -86,16 +86,16 @@ void drawGhostSmoke() {
 
     if (!animated) {
         float* bands = AudioProcessor::getFrequencyBands();
-        float airStir = (bands[0] + bands[1] + bands[2]) * 0.32f;
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 3200.0f, 0.0f, 1.0f);
-        float raw = constrain(airStir * 0.55f + envNorm * 0.45f, 0.0f, 1.0f);
-        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 6.0f) : min(1.0f, dt * 2.2f);
+        float airStir = max(max(bands[0], bands[1]), bands[2]);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
+        float raw = constrain(airStir * 0.60f + envNorm * 0.45f, 0.0f, 1.0f);
+        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 11.0f) : min(1.0f, dt * 2.5f);
         smoothEnergy += (raw - smoothEnergy) * alpha;
     } else {
         smoothEnergy *= (1.0f - min(1.0f, dt * 2.5f));
     }
 
-    currentTime += dt * (1.0f + smoothEnergy * 0.75f);
+    currentTime += dt * (animated ? 1.0f : (0.45f + smoothEnergy * 2.25f));
 
     // Smooth exponential dissipation of lingering smoke trails
     float decay = expf(-dt * 2.35f);
@@ -113,8 +113,9 @@ void drawGhostSmoke() {
         // Invisible multi-frequency air currents curling horizontally as smoke ascends
         float curl1 = fastSin(w.y * 0.42f - currentTime * 1.15f + w.phase);
         float curl2 = fastCos(w.x * 0.35f + w.y * 0.25f + currentTime * 0.73f);
-        float vx = (curl1 * 1.65f + curl2 * 0.95f) * (1.0f + smoothEnergy * 0.65f);
-        float lift = w.vy * (0.85f + 0.35f * fastSin(w.x * 0.4f + currentTime * 0.9f)) * (1.0f + smoothEnergy * 0.45f);
+        float speedScale = animated ? 1.0f : (0.50f + smoothEnergy * 2.25f);
+        float vx = (curl1 * 1.65f + curl2 * 0.95f) * speedScale;
+        float lift = w.vy * (0.85f + 0.35f * fastSin(w.x * 0.4f + currentTime * 0.9f)) * speedScale;
 
         w.x += vx * dt;
         w.y += lift * dt;
@@ -133,7 +134,7 @@ void drawGhostSmoke() {
         float fadeIn = constrain(lifeFrac * 4.5f, 0.0f, 1.0f);
         float heightFrac = constrain(w.y / (float)MATRIX_HEIGHT, 0.0f, 1.0f);
         float fadeOut = (1.0f - lifeFrac) * (1.0f - heightFrac * 0.72f);
-        float density = fadeIn * fadeOut * (0.48f + smoothEnergy * 0.35f);
+        float density = fadeIn * fadeOut * (animated ? 0.48f : (0.34f + smoothEnergy * 0.78f));
 
         // Smoke spreads wider as it ascends
         float curRadius = w.radius * (0.75f + heightFrac * 1.15f);

@@ -498,9 +498,10 @@ void drawSingleCell() {
 
     if (!animated) {
         float* bands = AudioProcessor::getFrequencyBands();
-        float rawBass = constrain((bands[0] + bands[1]) * 0.55f, 0.0f, 1.0f);
-        float rawMid  = constrain((bands[2] + bands[3] + bands[4]) * 0.40f, 0.0f, 1.0f);
-        float aUp = min(1.0f, dt * 8.0f);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
+        float rawBass = constrain(max(bands[0], bands[1]) * 0.70f + envNorm * 0.40f, 0.0f, 1.0f);
+        float rawMid  = constrain(max(max(bands[2], bands[3]), bands[4]) * 0.70f + envNorm * 0.35f, 0.0f, 1.0f);
+        float aUp = min(1.0f, dt * 13.0f);
         float aDn = min(1.0f, dt * 3.0f);
         smoothBass += (rawBass - smoothBass) * ((rawBass > smoothBass) ? aUp : aDn);
         smoothMid  += (rawMid  - smoothMid)  * ((rawMid  > smoothMid)  ? aUp : aDn);
@@ -510,7 +511,7 @@ void drawSingleCell() {
         smoothMid  *= (1.0f - decay);
     }
 
-    float speedMul = animated ? 0.90f : (1.0f + smoothBass * 0.65f + smoothMid * 0.45f);
+    float speedMul = animated ? 0.90f : (0.45f + smoothBass * 2.25f + smoothMid * 1.45f);
     simTime += dt * speedMul;
     if (simTime > 6283.185f) simTime -= 6283.185f;
     const float t = simTime;
@@ -536,12 +537,12 @@ void drawSingleCell() {
         Organism& o = orgs[i];
         order[i] = i;
 
-        o.sizePhase += dt * o.sizeRate * (1.0f + smoothBass * 0.35f);
+        o.sizePhase += dt * o.sizeRate * (animated ? 1.0f : (0.55f + smoothBass * 2.2f));
         if (o.sizePhase > 6.2831853f) o.sizePhase -= 6.2831853f;
         float s01 = 0.5f + 0.5f * sinf(o.sizePhase);
-        o.curScale = o.minScale + (o.maxScale - o.minScale) * s01 + smoothBass * 0.10f;
+        o.curScale = o.minScale + (o.maxScale - o.minScale) * s01 + smoothBass * 0.32f;
 
-        o.tailPhase += dt * (3.2f + smoothMid * 2.2f);
+        o.tailPhase += dt * (animated ? 3.2f : (1.8f + smoothMid * 6.8f));
         if (o.tailPhase > 6283.185f) o.tailPhase -= 6283.185f;
 
         o.wanderPhase += dt * 0.55f;

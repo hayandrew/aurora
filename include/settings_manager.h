@@ -22,6 +22,7 @@ namespace SettingsManager {
     void saveVisualizerOrder(const uint8_t* order, uint8_t count);
     void clearVisualizerOrder();
     void saveModeColor(VisualizerMode mode, bool useHue, uint16_t hue);
+    void saveCountdownColor(bool useHue, uint16_t hue);
     void saveDrawingSlotIndex(uint8_t slot);
     void saveDrawingSlot(uint8_t slot, const uint8_t* rgbData, size_t len);
     void saveDrawingAutoCycle(bool enabled);

@@ -78,6 +78,11 @@ namespace LEDManager {
     void resumeCountdown();
     void pauseCountdown();
     void clearCountdown();
+    bool getCountdownUseHue();
+    void setCountdownUseHue(bool useHue, bool saveToPrefs = true);
+    uint16_t getCountdownHue();
+    void setCountdownHue(uint16_t hue, bool saveToPrefs = true);
+    uint8_t getCountdownFastLEDHue();
 
     // Derived effective source helper (Drawing > Animated > Sound)
     SourceMode getSource();

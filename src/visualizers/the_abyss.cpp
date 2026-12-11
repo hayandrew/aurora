@@ -168,10 +168,10 @@ void drawTheAbyss() {
 
     if (!animated) {
         float* bands = AudioProcessor::getFrequencyBands();
-        float pulse = (bands[0] + bands[1] + bands[2]) * 0.30f;
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 3200.0f, 0.0f, 1.0f);
-        float raw = constrain(pulse * 0.55f + envNorm * 0.45f, 0.0f, 1.0f);
-        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 6.5f) : min(1.0f, dt * 2.2f);
+        float pulse = max(max(bands[0], bands[1]), bands[2]);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
+        float raw = constrain(pulse * 0.60f + envNorm * 0.45f, 0.0f, 1.0f);
+        float alpha = (raw > smoothEnergy) ? min(1.0f, dt * 12.0f) : min(1.0f, dt * 2.5f);
         smoothEnergy += (raw - smoothEnergy) * alpha;
     } else {
         smoothEnergy *= (1.0f - min(1.0f, dt * 2.5f));
@@ -186,19 +186,21 @@ void drawTheAbyss() {
     }
 
     // Update jellyfish motion & deposit trailing tentacles into the persistent trail buffer
+    float rateScale = animated ? 1.0f : (0.55f + smoothEnergy * 2.05f);
+    float riseScale = animated ? 1.0f : (0.50f + smoothEnergy * 1.95f);
     for (int i = 0; i < NUM_JELLIES; i++) {
         Jellyfish& j = jellies[i];
-        j.pulsePhase += dt * j.pulseRate * (1.0f + smoothEnergy * 0.55f);
+        j.pulsePhase += dt * j.pulseRate * rateScale;
         if (j.pulsePhase > 6.2831853f) j.pulsePhase -= 6.2831853f;
 
-        j.driftPhase += dt * 0.85f;
+        j.driftPhase += dt * (animated ? 0.85f : (0.55f + smoothEnergy * 1.4f));
         if (j.driftPhase > 6.2831853f) j.driftPhase -= 6.2831853f;
 
         // Rhythmic contraction wave: quick propulsive squeeze -> graceful glide
         float contract = 0.5f + 0.5f * sinf(j.pulsePhase);
         float thrust = powf(contract, 2.2f);
 
-        j.y += j.baseVy * (0.45f + thrust * 1.45f) * (1.0f + smoothEnergy * 0.45f) * dt;
+        j.y += j.baseVy * (0.45f + thrust * 1.45f) * riseScale * dt;
         j.x += sinf(j.driftPhase) * j.driftAmp * dt;
         j.x = constrain(j.x, 1.4f, (float)MATRIX_WIDTH - 2.4f);
 
@@ -209,7 +211,7 @@ void drawTheAbyss() {
         }
 
         // Deposit 3 delicate swaying tentacle emitters just below the contracting bell rim
-        float tentacleLum = (0.36f + thrust * 0.34f) * dt * 6.5f;
+        float tentacleLum = (0.36f + thrust * 0.34f) * (animated ? 1.0f : (0.75f + smoothEnergy * 1.15f)) * dt * 6.5f;
         for (int t = -1; t <= 1; t++) {
             float sway = sinf(j.pulsePhase * 1.2f + (float)t * 1.3f) * 0.38f;
             float tx = j.x + (float)t * 0.72f * j.scale + sway;

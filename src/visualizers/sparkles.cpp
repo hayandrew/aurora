@@ -301,41 +301,46 @@ void drawSparkles() {
         float* bands = AudioProcessor::getFrequencyBands();
         float treble = max(bands[4], max(bands[5], bands[6]));
         float bass = max(bands[0], bands[1]);
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 3000.0f, 0.0f, 1.0f);
-        float rawEnergy = constrain(treble * 0.45f + bass * 0.30f + envNorm * 0.25f, 0.0f, 1.0f);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1600.0f, 0.0f, 1.0f);
+        float rawEnergy = constrain(treble * 0.45f + bass * 0.35f + envNorm * 0.35f, 0.0f, 1.0f);
 
         if (rawEnergy > smoothEnergy) {
-            smoothEnergy = smoothEnergy * 0.65f + rawEnergy * 0.35f;
+            smoothEnergy = smoothEnergy * 0.45f + rawEnergy * 0.55f;
         } else {
-            smoothEnergy = smoothEnergy * 0.90f + rawEnergy * 0.10f;
+            smoothEnergy = smoothEnergy * 0.88f + rawEnergy * 0.12f;
         }
         audioPulse = smoothEnergy;
     } else {
         smoothEnergy *= 0.92f;
     }
 
-    // Advance active sparkles & retire finished ones
+    // Advance active sparkles & retire finished ones (slower when quiet, faster on sound)
+    float ageRate = animated ? 1.0f : (0.65f + audioPulse * 1.45f);
     for (int i = 0; i < MAX_SPARKLES; i++) {
         if (!sparkles[i].active) continue;
-        sparkles[i].age += dt;
+        sparkles[i].age += dt * ageRate;
         if (sparkles[i].age >= sparkles[i].duration) {
             sparkles[i].active = false;
         }
     }
 
-    // Spawn new sparkles smoothly (faster & larger during sound energy peaks)
+    // Spawn new sparkles smoothly (calm & sparse when quiet, bursting rapidly on sound)
     int activeCount = countActiveSparkles();
-    int desiredMax = animated ? 7 : (6 + (int)(audioPulse * 4.0f));
+    int desiredMax = animated ? 7 : (3 + (int)(audioPulse * 9.0f));
+    if (desiredMax > MAX_SPARKLES) desiredMax = MAX_SPARKLES;
     if (nowMs >= nextSpawnMs && activeCount < desiredMax) {
         spawnSparkle(audioPulse, nowMs, false);
-        unsigned long minDelay = animated ? 260 : (unsigned long)(340 - audioPulse * 200.0f);
-        unsigned long maxDelay = animated ? 580 : (unsigned long)(680 - audioPulse * 340.0f);
-        if (minDelay < 120) minDelay = 120;
-        if (maxDelay <= minDelay) maxDelay = minDelay + 80;
+        if (!animated && audioPulse > 0.55f && activeCount + 1 < desiredMax) {
+            spawnSparkle(audioPulse, nowMs, false); // Extra sparkle burst on loud hits
+        }
+        unsigned long minDelay = animated ? 260 : (unsigned long)(480 - audioPulse * 420.0f);
+        unsigned long maxDelay = animated ? 580 : (unsigned long)(860 - audioPulse * 720.0f);
+        if (minDelay < 55) minDelay = 55;
+        if (maxDelay <= minDelay) maxDelay = minDelay + 60;
         nextSpawnMs = nowMs + (unsigned long)random((long)minDelay, (long)maxDelay);
-    } else if (activeCount < 3 && nowMs >= nextSpawnMs) {
+    } else if (activeCount < (animated ? 3 : 2) && nowMs >= nextSpawnMs) {
         spawnSparkle(audioPulse, nowMs, false);
-        nextSpawnMs = nowMs + 180;
+        nextSpawnMs = nowMs + 220;
     }
 
     // Render all active sparkles

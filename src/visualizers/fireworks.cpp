@@ -320,26 +320,29 @@ void drawFireworks() {
     } else {
         float* bands = AudioProcessor::getFrequencyBands();
         float bass = max(bands[0], bands[1]);
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 3000.0f, 0.0f, 1.0f);
-        float energy = constrain(bass * 0.65f + envNorm * 0.35f, 0.0f, 1.0f);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1500.0f, 0.0f, 1.0f);
+        float energy = constrain(bass * 0.65f + envNorm * 0.40f, 0.0f, 1.0f);
 
-        bool isBeat = (energy > smoothedEnergy * 1.38f + 0.14f) &&
-                      (nowMs - lastBeatLaunchMs >= 340);
+        bool isBeat = ((energy > smoothedEnergy * 1.22f + 0.08f) || (energy > 0.62f)) &&
+                      (nowMs - lastBeatLaunchMs >= 200);
 
         if (energy > smoothedEnergy) {
-            smoothedEnergy = smoothedEnergy * 0.72f + energy * 0.28f;
+            smoothedEnergy = smoothedEnergy * 0.62f + energy * 0.38f;
         } else {
-            smoothedEnergy = smoothedEnergy * 0.94f + energy * 0.06f;
+            smoothedEnergy = smoothedEnergy * 0.92f + energy * 0.08f;
         }
 
         if (isBeat) {
             lastBeatLaunchMs = nowMs;
-            nextAutoLaunchMs = nowMs + (unsigned long)random(1500, 2300);
-            spawnRocket(0.80f + energy * 0.35f);
+            nextAutoLaunchMs = nowMs + (unsigned long)random(2000, 3200);
+            spawnRocket(0.88f + energy * 0.50f);
+            if (energy > 0.68f) {
+                spawnRocket(0.82f + energy * 0.45f); // Double-shell burst on big beats
+            }
         } else if (nextAutoLaunchMs == 0 || nowMs >= nextAutoLaunchMs) {
-            // Keep a gentle show alive even during quiet passages
-            spawnRocket(0.75f + envNorm * 0.25f);
-            nextAutoLaunchMs = nowMs + (unsigned long)random(1400, 2400);
+            // Calm, sparse fallback during silence so beats stand out boldly
+            spawnRocket(0.70f + envNorm * 0.30f);
+            nextAutoLaunchMs = nowMs + (unsigned long)random(2200, 3600);
         }
     }
 

@@ -381,11 +381,18 @@ void init() {
         SourceMode activeSource = LEDManager::getSource();
         bool animatedMode = LEDManager::isAnimatedMode();
         bool drawingMode = LEDManager::isDrawingMode();
+        bool countdownMode = LEDManager::isCountdownMode();
         VisualizerMode activeMode = LEDManager::getActiveMode();
 
         doc["source"] = LEDManager::getSourceName(activeSource);
         doc["animatedMode"] = animatedMode;
         doc["drawingMode"] = drawingMode;
+        doc["countdownMode"] = countdownMode;
+        doc["countdownState"] = LEDManager::getCountdownStateName();
+        doc["countdownRemainingMs"] = LEDManager::getCountdownRemainingMs();
+        doc["countdownDurationMs"] = LEDManager::getCountdownDurationMs();
+        doc["countdownUseHue"] = LEDManager::getCountdownUseHue();
+        doc["countdownHue"] = LEDManager::getCountdownHue();
         doc["isClock"] = LEDManager::isClockMode(activeMode);
         doc["mode"] = (int)activeMode;
         doc["modeName"] = LEDManager::getModeName(activeMode);
@@ -479,6 +486,9 @@ void init() {
                 LEDManager::setDrawingMode(true);
             }
         }
+        if (doc.containsKey("countdownMode")) {
+            LEDManager::setCountdownMode(doc["countdownMode"].as<bool>());
+        }
         if (doc["resetUseHue"] | false) {
             for (int i = 0; i < MODE_COUNT; i++) {
                 if (LEDManager::getModeUseHue((VisualizerMode)i)) {
@@ -491,6 +501,9 @@ void init() {
             if (m >= 0 && m < MODE_COUNT) {
                 if (!doc.containsKey("drawingMode") && LEDManager::isDrawingMode()) {
                     LEDManager::setDrawingMode(false);
+                }
+                if (!doc.containsKey("countdownMode") && LEDManager::isCountdownMode()) {
+                    LEDManager::setCountdownMode(false);
                 }
                 LEDManager::setMode((VisualizerMode)m);
             }
@@ -790,6 +803,76 @@ void init() {
         int b = constrain((int)(doc["b"] | 0), 0, 255);
         LEDManager::fillDrawing(r, g, b, true);
         server.send(200, "application/json", "{\"status\":\"ok\"}");
+    });
+
+    // -- Countdown Timer API --
+    server.on("/api/countdown", HTTP_POST, []() {
+        configureFastClient();
+        String body = server.arg("plain");
+        StaticJsonDocument<256> doc;
+        if (deserializeJson(doc, body)) {
+            server.send(400, "application/json", "{\"error\":\"Invalid JSON\"}");
+            return;
+        }
+        String action = doc["action"] | "";
+        if (action == "enter") {
+            LEDManager::setCountdownMode(true);
+        } else if (action == "start") {
+            bool resume = doc["resume"] | false;
+            if (resume && LEDManager::getCountdownState() == COUNTDOWN_PAUSED &&
+                LEDManager::getCountdownRemainingMs() > 0) {
+                LEDManager::resumeCountdown();
+            } else {
+                int minutes = doc["minutes"] | 0;
+                int seconds = doc["seconds"] | 0;
+                if (minutes < 0) minutes = 0;
+                if (minutes > 99) minutes = 99;
+                if (seconds < 0) seconds = 0;
+                if (seconds > 59) seconds = 59;
+                uint32_t totalSec = (uint32_t)minutes * 60UL + (uint32_t)seconds;
+                if (totalSec == 0) {
+                    server.send(400, "application/json", "{\"error\":\"Duration must be greater than 0\"}");
+                    return;
+                }
+                LEDManager::startCountdown(totalSec * 1000UL);
+            }
+        } else if (action == "pause") {
+            LEDManager::pauseCountdown();
+        } else if (action == "clear") {
+            LEDManager::clearCountdown();
+            LEDManager::setCountdownMode(true);
+        } else if (action == "color") {
+            bool save = doc.containsKey("save") ? doc["save"].as<bool>() : true;
+            bool hasUseHue = doc.containsKey("useHue");
+            bool hasHue = doc.containsKey("hue");
+            if (hasUseHue && hasHue) {
+                int h = doc["hue"].as<int>();
+                if (h < 0) h = 0;
+                LEDManager::setCountdownUseHue(doc["useHue"].as<bool>(), false);
+                LEDManager::setCountdownHue((uint16_t)(h % 360), save);
+            } else if (hasUseHue) {
+                LEDManager::setCountdownUseHue(doc["useHue"].as<bool>(), save);
+            } else if (hasHue) {
+                int h = doc["hue"].as<int>();
+                if (h < 0) h = 0;
+                LEDManager::setCountdownHue((uint16_t)(h % 360), save);
+            }
+        } else {
+            server.send(400, "application/json", "{\"error\":\"Unknown action\"}");
+            return;
+        }
+
+        StaticJsonDocument<320> respDoc;
+        respDoc["status"] = "ok";
+        respDoc["countdownMode"] = LEDManager::isCountdownMode();
+        respDoc["countdownState"] = LEDManager::getCountdownStateName();
+        respDoc["countdownRemainingMs"] = LEDManager::getCountdownRemainingMs();
+        respDoc["countdownDurationMs"] = LEDManager::getCountdownDurationMs();
+        respDoc["countdownUseHue"] = LEDManager::getCountdownUseHue();
+        respDoc["countdownHue"] = LEDManager::getCountdownHue();
+        String response;
+        serializeJson(respDoc, response);
+        server.send(200, "application/json", response);
     });
 
     server.onNotFound([]() {
