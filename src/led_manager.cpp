@@ -29,6 +29,7 @@ static bool sleepScheduleEnabled = false;
 static uint16_t sleepOffMinutes = 22 * 60; // 10:00 PM
 static uint16_t sleepOnMinutes = 7 * 60;   // 7:00 AM
 static uint32_t sleepScheduleRevision = 0;
+static uint32_t configRevision = 1;
 static uint8_t visualizerOrder[MODE_COUNT] = {0};
 static uint8_t visualizerOrderCount = 0;
 static bool visualizerOrderInitialized = false;
@@ -589,9 +590,28 @@ bool getAutoCycle() {
 
 void setModeUseHue(VisualizerMode mode, bool useHue, bool saveToPrefs) {
     if (mode < MODE_COUNT) {
-        modeUseHue[mode] = useHue;
+        if (modeUseHue[mode] != useHue) {
+            modeUseHue[mode] = useHue;
+            configRevision++;
+        }
         if (saveToPrefs) {
             SettingsManager::saveModeColor(mode, modeUseHue[mode], modeHue[mode]);
+        }
+    }
+}
+
+void resetAllModeUseHue(bool saveToPrefs) {
+    bool changed = false;
+    for (int i = 0; i < MODE_COUNT; i++) {
+        if (modeUseHue[i]) {
+            modeUseHue[i] = false;
+            changed = true;
+        }
+    }
+    if (changed) {
+        configRevision++;
+        if (saveToPrefs) {
+            SettingsManager::resetAllModeUseHue();
         }
     }
 }
@@ -605,11 +625,19 @@ bool getModeUseHue(VisualizerMode mode) {
 
 void setModeHue(VisualizerMode mode, uint16_t hue, bool saveToPrefs) {
     if (mode < MODE_COUNT) {
-        modeHue[mode] = hue % 360;
+        uint16_t wrapped = hue % 360;
+        if (modeHue[mode] != wrapped) {
+            modeHue[mode] = wrapped;
+            configRevision++;
+        }
         if (saveToPrefs) {
             SettingsManager::saveModeColor(mode, modeUseHue[mode], modeHue[mode]);
         }
     }
+}
+
+uint32_t getConfigRevision() {
+    return configRevision;
 }
 
 uint16_t getModeHue(VisualizerMode mode) {
@@ -753,6 +781,7 @@ void setVisualizerOrder(const uint8_t* order, uint8_t count, bool saveToPrefs) {
         }
     }
     visualizerOrderCount = outIdx;
+    configRevision++;
 
     if (saveToPrefs) {
         SettingsManager::saveVisualizerOrder(visualizerOrder, visualizerOrderCount);

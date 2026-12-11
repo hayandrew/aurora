@@ -6,6 +6,69 @@
 namespace SettingsManager {
     static Preferences preferences;
 
+    // Debounced NVS write state for rapid slider / color-picker updates
+    static constexpr unsigned long NVS_DEBOUNCE_MS = 1000;
+    static bool dirtyBrightness = false;
+    static uint8_t pendingBrightness = 102;
+    static bool dirtyGain = false;
+    static float pendingGain = AUDIO_GAIN_DEFAULT;
+    static uint64_t dirtyModeColorMask = 0;
+    static bool dirtyCountdownColor = false;
+    static bool pendingCdUseHue = false;
+    static uint16_t pendingCdHue = 180;
+    static unsigned long lastDirtyMs = 0;
+
+    static bool hasPendingWrites() {
+        return dirtyBrightness || dirtyGain || (dirtyModeColorMask != 0) || dirtyCountdownColor;
+    }
+
+    void flush() {
+        if (!hasPendingWrites()) return;
+        preferences.begin("led-viz", false);
+        if (dirtyBrightness) {
+            preferences.putUChar("brightness", pendingBrightness);
+            Serial.printf("[Settings] Brightness saved: %d\n", pendingBrightness);
+            dirtyBrightness = false;
+        }
+        if (dirtyGain) {
+            preferences.putFloat("gain", pendingGain);
+            Serial.printf("[Settings] Gain saved: %.2f\n", pendingGain);
+            dirtyGain = false;
+        }
+        if (dirtyModeColorMask != 0) {
+            uint64_t mask = dirtyModeColorMask;
+            dirtyModeColorMask = 0;
+            for (int i = 0; i < MODE_COUNT && i < 64; i++) {
+                if (mask & (1ULL << i)) {
+                    bool useHue = LEDManager::getModeUseHue((VisualizerMode)i);
+                    uint16_t hue = LEDManager::getModeHue((VisualizerMode)i) % 360;
+                    char keyUseHue[12];
+                    char keyHue[12];
+                    snprintf(keyUseHue, sizeof(keyUseHue), "muh_%d", i);
+                    snprintf(keyHue, sizeof(keyHue), "mh_%d", i);
+                    preferences.putBool(keyUseHue, useHue);
+                    preferences.putUShort(keyHue, hue);
+                    Serial.printf("[Settings] Mode %d color saved: useHue=%s, hue=%u\n",
+                                  i, useHue ? "ON" : "OFF", (unsigned int)hue);
+                }
+            }
+        }
+        if (dirtyCountdownColor) {
+            preferences.putBool("cd_use_hue", pendingCdUseHue);
+            preferences.putUShort("cd_hue", pendingCdHue % 360);
+            Serial.printf("[Settings] Countdown color saved: useHue=%s, hue=%u\n",
+                          pendingCdUseHue ? "ON" : "OFF", (unsigned int)(pendingCdHue % 360));
+            dirtyCountdownColor = false;
+        }
+        preferences.end();
+    }
+
+    void update() {
+        if (hasPendingWrites() && (millis() - lastDirtyMs >= NVS_DEBOUNCE_MS)) {
+            flush();
+        }
+    }
+
     void init() {
         Serial.println("[Settings] Loading persisted settings from NVS...");
         preferences.begin("led-viz", false); // read/write mode
@@ -137,10 +200,9 @@ namespace SettingsManager {
     }
 
     void saveBrightness(uint8_t brightness) {
-        preferences.begin("led-viz", false);
-        preferences.putUChar("brightness", brightness);
-        preferences.end();
-        Serial.printf("[Settings] Brightness saved: %d\n", brightness);
+        pendingBrightness = brightness;
+        dirtyBrightness = true;
+        lastDirtyMs = millis();
     }
 
     void saveMode(VisualizerMode mode) {
@@ -183,10 +245,9 @@ namespace SettingsManager {
     }
 
     void saveGain(float gain) {
-        preferences.begin("led-viz", false);
-        preferences.putFloat("gain", gain);
-        preferences.end();
-        Serial.printf("[Settings] Gain saved: %.2f\n", gain);
+        pendingGain = gain;
+        dirtyGain = true;
+        lastDirtyMs = millis();
     }
 
     void saveClock24Hour(bool is24Hour) {
@@ -236,26 +297,34 @@ namespace SettingsManager {
     }
 
     void saveModeColor(VisualizerMode mode, bool useHue, uint16_t hue) {
-        if (mode >= MODE_COUNT) return;
-        char keyUseHue[12];
-        char keyHue[12];
-        snprintf(keyUseHue, sizeof(keyUseHue), "muh_%d", (int)mode);
-        snprintf(keyHue, sizeof(keyHue), "mh_%d", (int)mode);
+        (void)useHue;
+        (void)hue;
+        if (mode >= MODE_COUNT || (int)mode >= 64) return;
+        dirtyModeColorMask |= (1ULL << (int)mode);
+        lastDirtyMs = millis();
+    }
+
+    void resetAllModeUseHue() {
+        dirtyModeColorMask = 0;
         preferences.begin("led-viz", false);
-        preferences.putBool(keyUseHue, useHue);
-        preferences.putUShort(keyHue, hue % 360);
+        int cleared = 0;
+        for (int i = 0; i < MODE_COUNT; i++) {
+            char keyUseHue[12];
+            snprintf(keyUseHue, sizeof(keyUseHue), "muh_%d", i);
+            if (preferences.isKey(keyUseHue) && preferences.getBool(keyUseHue, false)) {
+                preferences.putBool(keyUseHue, false);
+                cleared++;
+            }
+        }
         preferences.end();
-        Serial.printf("[Settings] Mode %d color saved: useHue=%s, hue=%u\n",
-                      (int)mode, useHue ? "ON" : "OFF", (unsigned int)(hue % 360));
+        Serial.printf("[Settings] Reset custom hue flag on %d mode(s) in a single NVS batch.\n", cleared);
     }
 
     void saveCountdownColor(bool useHue, uint16_t hue) {
-        preferences.begin("led-viz", false);
-        preferences.putBool("cd_use_hue", useHue);
-        preferences.putUShort("cd_hue", hue % 360);
-        preferences.end();
-        Serial.printf("[Settings] Countdown color saved: useHue=%s, hue=%u\n",
-                      useHue ? "ON" : "OFF", (unsigned int)(hue % 360));
+        pendingCdUseHue = useHue;
+        pendingCdHue = hue % 360;
+        dirtyCountdownColor = true;
+        lastDirtyMs = millis();
     }
 
     void saveDrawingSlotIndex(uint8_t slot) {

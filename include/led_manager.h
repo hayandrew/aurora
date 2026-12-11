@@ -124,10 +124,14 @@ namespace LEDManager {
     // Per-visualizer color mode (false = Full Color, true = Specific Hue)
     void setModeUseHue(VisualizerMode mode, bool useHue, bool saveToPrefs = true);
     bool getModeUseHue(VisualizerMode mode);
+    void resetAllModeUseHue(bool saveToPrefs = true);
 
     // Per-visualizer hue angle (0-359 degrees)
     void setModeHue(VisualizerMode mode, uint16_t hue, bool saveToPrefs = true);
     uint16_t getModeHue(VisualizerMode mode);
+
+    // Revision counter for infrequently-changing config arrays (modeColors, vizOrder)
+    uint32_t getConfigRevision();
 
     // Convenience helpers for the currently active visualizer (FastLED 0-255 CHSV hue)
     bool isActiveFullColor();

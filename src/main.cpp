@@ -65,6 +65,7 @@ void setup() {
       type = "filesystem";
     }
     Serial.println("[OTA] Start updating " + type);
+    SettingsManager::flush();
     FastLED.clear();
     FastLED.show();
   });
@@ -76,8 +77,19 @@ void setup() {
   });
 
   ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
-    Serial.printf("[OTA] Progress: %u%%\r", (progress / (total / 100)));
-    drawCenteredThreeDots(millis());
+    static unsigned long lastOtaDrawMs = 0;
+    static unsigned int lastOtaPct = 999;
+    unsigned int pct = (total > 0) ? (progress * 100U / total) : 0;
+    unsigned long now = millis();
+    if (pct != lastOtaPct) {
+      lastOtaPct = pct;
+      Serial.printf("[OTA] Progress: %u%%\r", pct);
+    }
+    // Throttle LED SPI DMA updates so they don't stall OTA TCP reception
+    if (now - lastOtaDrawMs >= 150) {
+      lastOtaDrawMs = now;
+      drawCenteredThreeDots(now);
+    }
   });
 
   ArduinoOTA.onError([](ota_error_t error) {
@@ -126,6 +138,9 @@ void loop() {
 
   // Update Web Manager client requests
   WebManager::update();
+
+  // Flush any debounced NVS setting writes outside HTTP handlers
+  SettingsManager::update();
 
   // 0. Check physical BOOT button: short press toggles power, 5s hold resets Wi-Fi into Aurora-Setup
   static bool btnWasDown = false;
@@ -264,10 +279,12 @@ void loop() {
           FastLED.show();
       } else {
           Serial.println("[System] Entering low power sleep mode...");
+          SettingsManager::flush();
           FastLED.clear();
           FastLED.show();
           AudioProcessor::pause();
-          esp_wifi_set_ps(WIFI_PS_MAX_MODEM);
+          // MIN_MODEM saves idle Wi-Fi power while waking every DTIM beacon so Web UI wake & OTA stay reliable
+          esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
       }
   }
 

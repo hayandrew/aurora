@@ -1,6 +1,7 @@
 #include "wifi_manager.h"
 #include "project_config.h"
 #include "time_manager.h"
+#include "settings_manager.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <DNSServer.h>
@@ -32,6 +33,10 @@ static bool inSetupMode = false;
 static bool mdnsStarted = false;
 static bool wasConnected = false;
 static unsigned long lastReconnectAttemptMs = 0;
+static uint8_t reconnectFailures = 0;
+static bool reconnectScanInProgress = false;
+static unsigned long reconnectScanStartMs = 0;
+static int pendingReconnectProfile = 0;
 
 static bool rebootScheduled = false;
 static unsigned long rebootAtMs = 0;
@@ -196,11 +201,12 @@ struct WifiRfProfile {
 
 #if defined(CONFIG_IDF_TARGET_ESP32C3)
 static const WifiRfProfile RF_PROFILES[] = {
-    { WIFI_POWER_15dBm,  WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G,                      "15dBm 11b/g"    },
-    { WIFI_POWER_8_5dBm, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G,                      "8.5dBm 11b/g"   },
-    { WIFI_POWER_11dBm,  WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G,                      "11dBm 11b/g"    },
-    { WIFI_POWER_13dBm,  WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G,                      "13dBm 11b/g"    },
-    { WIFI_POWER_17dBm,  WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G,                      "17dBm 11b/g"    },
+    { WIFI_TX_POWER_LIMIT, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N, "15dBm 11b/g/n"  },
+    { WIFI_TX_POWER_LIMIT, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G,                     "15dBm 11b/g"    },
+    { WIFI_POWER_8_5dBm,   WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G,                     "8.5dBm 11b/g"   },
+    { WIFI_POWER_11dBm,    WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G,                     "11dBm 11b/g"    },
+    { WIFI_POWER_13dBm,    WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G,                     "13dBm 11b/g"    },
+    { WIFI_POWER_17dBm,    WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G,                     "17dBm 11b/g"    },
 };
 #else
 static const WifiRfProfile RF_PROFILES[] = {
@@ -215,6 +221,65 @@ static int activeRfProfileIdx = 0;
 static bool cachedBestApValid = false;
 static int32_t cachedBestChannel = 0;
 static uint8_t cachedBestBssid[6] = {0};
+static int cachedRfProfileIdx = 0;
+
+static void saveCachedApToNvs() {
+    if (WiFi.status() != WL_CONNECTED) return;
+    int32_t ch = WiFi.channel();
+    const uint8_t* bssid = WiFi.BSSID();
+    if (ch <= 0 || bssid == nullptr) return;
+
+    bool changed = (!cachedBestApValid ||
+                    cachedBestChannel != ch ||
+                    cachedRfProfileIdx != activeRfProfileIdx ||
+                    memcmp(cachedBestBssid, bssid, 6) != 0);
+    cachedBestChannel = ch;
+    memcpy(cachedBestBssid, bssid, 6);
+    cachedRfProfileIdx = activeRfProfileIdx;
+    cachedBestApValid = true;
+
+    if (!changed) return;
+    wifiPrefs.begin("wifi-cfg", false);
+    wifiPrefs.putInt("ap_ch", (int32_t)ch);
+    wifiPrefs.putBytes("ap_bssid", bssid, 6);
+    wifiPrefs.putUChar("ap_prof", (uint8_t)activeRfProfileIdx);
+    wifiPrefs.end();
+}
+
+static void clearCachedApInNvs(Preferences& prefs) {
+    if (prefs.isKey("ap_ch")) prefs.remove("ap_ch");
+    if (prefs.isKey("ap_bssid")) prefs.remove("ap_bssid");
+    if (prefs.isKey("ap_prof")) prefs.remove("ap_prof");
+    cachedBestApValid = false;
+    cachedBestChannel = 0;
+    memset(cachedBestBssid, 0, sizeof(cachedBestBssid));
+    cachedRfProfileIdx = 0;
+}
+
+static void extractBestApFromScanResults(const String& ssid, int n) {
+    cachedBestApValid = false;
+    int bestRssi = -999;
+    if (n > 0) {
+        for (int i = 0; i < n; i++) {
+            if (WiFi.SSID(i) == ssid) {
+                int rssi = WiFi.RSSI(i);
+                int ch = WiFi.channel(i);
+                const uint8_t* b = WiFi.BSSID(i);
+                Serial.printf("[WiFi] Scan match '%s': ch=%d, rssi=%d dBm, bssid=%02X:%02X:%02X:%02X:%02X:%02X, enc=%d\n",
+                              ssid.c_str(), ch, rssi, b[0], b[1], b[2], b[3], b[4], b[5], (int)WiFi.encryptionType(i));
+                if (rssi > bestRssi) {
+                    bestRssi = rssi;
+                    cachedBestChannel = ch;
+                    memcpy(cachedBestBssid, b, 6);
+                    cachedBestApValid = true;
+                }
+            }
+        }
+    } else {
+        Serial.printf("[WiFi] Scan returned %d networks\n", n);
+    }
+    WiFi.scanDelete();
+}
 
 static void applyRfProfile(int idx) {
     if (idx < 0 || idx >= NUM_RF_PROFILES) idx = 0;
@@ -259,9 +324,6 @@ static constexpr unsigned long BOOT_LED_TICK_INTERVAL_MS = 120;
 #endif
 
 static void scanBestApForSsid(const String& ssid, void (*onWaitTick)(unsigned long) = nullptr) {
-    cachedBestApValid = false;
-    int bestRssi = -999;
-
     // Async scan so boot loading dots keep animating smoothly during the ~2s channel sweep
     int16_t status = WiFi.scanNetworks(true, false, false, 150);
     unsigned long scanStart = millis();
@@ -277,27 +339,7 @@ static void scanBestApForSsid(const String& ssid, void (*onWaitTick)(unsigned lo
     }
 
     int n = (status >= 0) ? (int)status : -1;
-    if (n > 0) {
-        for (int i = 0; i < n; i++) {
-            if (WiFi.SSID(i) == ssid) {
-                int rssi = WiFi.RSSI(i);
-                int ch = WiFi.channel(i);
-                const uint8_t* b = WiFi.BSSID(i);
-                Serial.printf("[WiFi] Scan match '%s': ch=%d, rssi=%d dBm, bssid=%02X:%02X:%02X:%02X:%02X:%02X, enc=%d\n",
-                              ssid.c_str(), ch, rssi, b[0], b[1], b[2], b[3], b[4], b[5], (int)WiFi.encryptionType(i));
-                if (rssi > bestRssi) {
-                    bestRssi = rssi;
-                    cachedBestChannel = ch;
-                    memcpy(cachedBestBssid, b, 6);
-                    cachedBestApValid = true;
-                }
-            }
-        }
-        WiFi.scanDelete();
-    } else {
-        WiFi.scanDelete();
-        Serial.printf("[WiFi] Scan returned %d networks\n", n);
-    }
+    extractBestApFromScanResults(ssid, n);
 }
 
 static void startConnectWithProfile(const String& ssid, const String& pass, int profileIdx) {
@@ -326,6 +368,8 @@ static void startSetupAP() {
     WiFi.mode(WIFI_AP_STA); // AP + STA so network scanning & setup verification work while AP stays online
     WiFi.softAP(setupApSsid.c_str()); // Open network for frictionless first-time setup
     applyBoardWifiPower(); // Must be called AFTER softAP/begin so esp_wifi_start doesn't reset TX power
+    WiFi.setSleep(false);
+    esp_wifi_set_ps(WIFI_PS_NONE); // Keep Setup AP captive portal snappy & low-latency
     delay(100);
 
     IPAddress apIP = WiFi.softAPIP();
@@ -353,6 +397,17 @@ static bool loadConfig() {
     savedSsid = wifiPrefs.getString("ssid", "");
     savedPass = wifiPrefs.getString("pass", "");
     savedPanelName = sanitizePanelName(wifiPrefs.getString("name", ""));
+    cachedBestApValid = false;
+    cachedRfProfileIdx = 0;
+    if (savedSsid.length() > 0 && wifiPrefs.isKey("ap_ch") && wifiPrefs.getBytesLength("ap_bssid") == 6) {
+        int32_t ch = wifiPrefs.getInt("ap_ch", 0);
+        uint8_t prof = wifiPrefs.getUChar("ap_prof", 0);
+        if (ch >= 1 && ch <= 14 && wifiPrefs.getBytes("ap_bssid", cachedBestBssid, 6) == 6) {
+            cachedBestChannel = ch;
+            cachedRfProfileIdx = (prof < NUM_RF_PROFILES) ? (int)prof : 0;
+            cachedBestApValid = true;
+        }
+    }
     wifiPrefs.end();
 
     activeHostname = buildHostnameFromName(savedPanelName);
@@ -389,10 +444,17 @@ void init(void (*onWaitTick)(unsigned long)) {
 
     // Use DHCP so the panel works automatically on any home router subnet
     WiFi.mode(WIFI_STA);
-    applyRfProfile(0);
+    int initialProfile = cachedBestApValid ? cachedRfProfileIdx : 0;
+    applyRfProfile(initialProfile);
     Serial.printf("[WiFi] Connecting to SSID: %s...\n", savedSsid.c_str());
-    scanBestApForSsid(savedSsid, onWaitTick);
-    startConnectWithProfile(savedSsid, savedPass, 0);
+    bool usedCachedFastConnect = cachedBestApValid;
+    if (!usedCachedFastConnect) {
+        scanBestApForSsid(savedSsid, onWaitTick);
+    } else {
+        Serial.printf("[WiFi] Fast-connect using cached AP (ch=%d, profile=%s)\n",
+                      (int)cachedBestChannel, RF_PROFILES[initialProfile].label);
+    }
+    startConnectWithProfile(savedSsid, savedPass, initialProfile);
 
     unsigned long startWait = millis();
     unsigned long lastRetry = startWait;
@@ -408,15 +470,21 @@ void init(void (*onWaitTick)(unsigned long)) {
         }
         delay(30);
 
-        if (now - lastRetry >= 9000) {
+        unsigned long retryWaitMs = (usedCachedFastConnect && retries == 0) ? 6000UL : 9000UL;
+        if (now - lastRetry >= retryWaitMs) {
             wl_status_t st = WiFi.status();
             if (st != WL_CONNECTED) {
                 retries++;
-                int nextProfile = retries % NUM_RF_PROFILES;
+                int nextProfile = (initialProfile + retries) % NUM_RF_PROFILES;
                 Serial.printf("[WiFi] Attempt %d timed out (status=%d). Switching profile...\n",
                               retries, (int)st);
                 WiFi.disconnect(false);
                 delay(150);
+                // If cached fast-connect failed (e.g., router changed channel), scan to rediscover AP
+                if (usedCachedFastConnect && retries == 1) {
+                    scanBestApForSsid(savedSsid, onWaitTick);
+                    nextProfile = initialProfile; // Retry known-good profile on newly scanned channel first
+                }
                 startConnectWithProfile(savedSsid, savedPass, nextProfile);
             }
             lastRetry = millis();
@@ -425,7 +493,9 @@ void init(void (*onWaitTick)(unsigned long)) {
 
     if (WiFi.status() == WL_CONNECTED) {
         wasConnected = true;
+        reconnectFailures = 0;
         applyLowLatencyWifi();
+        saveCachedApToNvs();
         Serial.println("\n[WiFi] Connected successfully!");
         Serial.printf("[WiFi] IP Address: %s (RSSI: %d dBm, Profile: %s, TX Power: %d)\n",
                       WiFi.localIP().toString().c_str(), WiFi.RSSI(),
@@ -440,6 +510,7 @@ void init(void (*onWaitTick)(unsigned long)) {
 
 void update() {
     if (rebootScheduled && millis() >= rebootAtMs) {
+        SettingsManager::flush();
         Serial.println("[WiFi] Restarting device to apply Wi-Fi settings...");
         delay(100);
         ESP.restart();
@@ -473,6 +544,7 @@ void update() {
                 wifiPrefs.begin("wifi-cfg", false);
                 wifiPrefs.putString("ssid", pendingSsid);
                 wifiPrefs.putString("pass", pendingPass);
+                clearCachedApInNvs(wifiPrefs);
                 if (pendingUpdateName) {
                     String clean = sanitizePanelName(pendingPanelName);
                     if (clean.length() == 0) {
@@ -515,7 +587,10 @@ void update() {
 
     if (connectedNow && !wasConnected) {
         wasConnected = true;
+        reconnectFailures = 0;
+        reconnectScanInProgress = false;
         applyLowLatencyWifi();
+        saveCachedApToNvs();
         Serial.println("\n[WiFi] Connected!");
         Serial.printf("[WiFi] IP Address: %s (RSSI: %d dBm)\n",
                       WiFi.localIP().toString().c_str(), WiFi.RSSI());
@@ -523,11 +598,32 @@ void update() {
             stopSetupAP();
             applyLowLatencyWifi();
         }
-        startMdns(true);
+        // Skip blocking 1.5s LAN conflict probe on routine reconnects (already verified at boot/rename)
+        startMdns(false);
         TimeManager::syncAsync();
     } else if (!connectedNow && wasConnected) {
         wasConnected = false;
         Serial.println("\n[WiFi] Connection lost!");
+    }
+
+    // Complete non-blocking reconnect scan without freezing LEDs / WebServer
+    if (reconnectScanInProgress) {
+        if (connectedNow) {
+            WiFi.scanDelete();
+            reconnectScanInProgress = false;
+        } else {
+            int16_t scanStatus = WiFi.scanComplete();
+            if (scanStatus >= 0 || scanStatus == WIFI_SCAN_FAILED || (millis() - reconnectScanStartMs >= 6000)) {
+                int n = (scanStatus >= 0) ? (int)scanStatus : -1;
+                extractBestApFromScanResults(savedSsid, n);
+                reconnectScanInProgress = false;
+                Serial.printf("[WiFi] Attempting to reconnect to '%s' [%s]...\n",
+                              savedSsid.c_str(), RF_PROFILES[pendingReconnectProfile].label);
+                WiFi.disconnect(false);
+                startConnectWithProfile(savedSsid, savedPass, pendingReconnectProfile);
+            }
+        }
+        return;
     }
 
     // Periodically retry saved credentials only if no phone/client is currently using Setup AP
@@ -535,19 +631,23 @@ void update() {
         unsigned long now = millis();
         if (now - lastReconnectAttemptMs >= RECONNECT_INTERVAL_MS) {
             lastReconnectAttemptMs = now;
-            static uint8_t reconnectFailures = 0;
             reconnectFailures++;
             // Stay on the known-good RF profile for the first 2 retries, then cycle profiles & re-scan APs
             int nextProfile = (reconnectFailures <= 2)
                                   ? activeRfProfileIdx
                                   : ((activeRfProfileIdx + 1) % NUM_RF_PROFILES);
             if (!inSetupMode && (reconnectFailures % 2 == 1)) {
-                scanBestApForSsid(savedSsid);
+                int16_t st = WiFi.scanNetworks(true, false, false, 150);
+                if (st == WIFI_SCAN_RUNNING) {
+                    reconnectScanInProgress = true;
+                    reconnectScanStartMs = now;
+                    pendingReconnectProfile = nextProfile;
+                    return;
+                }
             }
             Serial.printf("[WiFi] Attempting to reconnect to '%s' [%s]...\n",
                           savedSsid.c_str(), RF_PROFILES[nextProfile].label);
             WiFi.disconnect(false);
-            delay(80);
             startConnectWithProfile(savedSsid, savedPass, nextProfile);
         }
     }
@@ -668,6 +768,7 @@ void saveCredentialsAndReboot(const String& ssid, const String& password, bool u
     wifiPrefs.begin("wifi-cfg", false);
     wifiPrefs.putString("ssid", ssid);
     wifiPrefs.putString("pass", password);
+    clearCachedApInNvs(wifiPrefs);
     if (updateName) {
         String clean = sanitizePanelName(panelName);
         if (clean.length() == 0) {
@@ -696,6 +797,7 @@ void resetCredentialsAndReboot() {
     wifiPrefs.begin("wifi-cfg", false);
     wifiPrefs.remove("ssid");
     wifiPrefs.remove("pass");
+    clearCachedApInNvs(wifiPrefs);
     wifiPrefs.end();
 
     savedSsid = "";

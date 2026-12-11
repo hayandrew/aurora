@@ -8,6 +8,12 @@ namespace SettingsManager {
     // Initialize preferences, load settings, and apply them
     void init();
 
+    // Flush any debounced NVS writes (call periodically from loop())
+    void update();
+
+    // Immediately commit any pending debounced NVS writes (call before reboot/sleep)
+    void flush();
+
     // Individual savers
     void saveBrightness(uint8_t brightness);
     void saveMode(VisualizerMode mode);
@@ -22,6 +28,7 @@ namespace SettingsManager {
     void saveVisualizerOrder(const uint8_t* order, uint8_t count);
     void clearVisualizerOrder();
     void saveModeColor(VisualizerMode mode, bool useHue, uint16_t hue);
+    void resetAllModeUseHue();
     void saveCountdownColor(bool useHue, uint16_t hue);
     void saveDrawingSlotIndex(uint8_t slot);
     void saveDrawingSlot(uint8_t slot, const uint8_t* rgbData, size_t len);

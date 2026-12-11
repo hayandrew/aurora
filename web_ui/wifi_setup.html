@@ -1102,9 +1102,18 @@
                 scrollToTop();
             }
             try {
-                const res = await fetch('/api/wifi/scan');
-                const data = await res.json();
-                if (!data.networks || data.networks.length === 0) {
+                let data = null;
+                for (let attempt = 0; attempt < 30; attempt++) {
+                    const res = await fetch('/api/wifi/scan');
+                    const json = await res.json();
+                    if (res.status === 202 || json.scanning) {
+                        await new Promise(r => setTimeout(r, 400));
+                        continue;
+                    }
+                    data = json;
+                    break;
+                }
+                if (!data || !data.networks || data.networks.length === 0) {
                     list.innerHTML = '<div class="subtitle">No networks found. Enter SSID manually below.</div>';
                 } else {
                     list.innerHTML = '';

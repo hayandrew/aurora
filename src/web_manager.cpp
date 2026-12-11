@@ -52,8 +52,9 @@ static void sendStaticAsset(const uint8_t* data,
     int fd = client.fd();
     if (fd < 0) return;
 
-    constexpr size_t CHUNK_SIZE = 512;
+    constexpr size_t CHUNK_SIZE = 1436; // Match 1 full TCP MSS to minimize Wi-Fi airtime & packet count
     size_t offset = 0;
+    uint8_t burstCount = 0;
     unsigned long lastProgressMs = millis();
     unsigned long lastLedMs = millis();
 
@@ -64,8 +65,18 @@ static void sendStaticAsset(const uint8_t* data,
         if (sent > 0) {
             offset += (size_t)sent;
             lastProgressMs = millis();
-            vTaskDelay(1); // Pace TCP segments so lwIP/Wi-Fi TX queue drains cleanly without bursts
+            burstCount++;
+            // Yield periodically (every 4 segments) so Wi-Fi/lwIP/IDLE stay fed on single-core C3
+            if (burstCount >= 4) {
+                burstCount = 0;
+                if (systemOn && (millis() - lastLedMs >= 50)) {
+                    lastLedMs = millis();
+                    LEDManager::update();
+                }
+                vTaskDelay(1);
+            }
         } else if (sent < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == ENOMEM)) {
+            burstCount = 0;
             if (millis() - lastProgressMs > 6000) {
                 Serial.printf("[WebManager] Non-blocking send timed out at %u/%u bytes\n",
                               (unsigned)offset, (unsigned)len);
@@ -150,10 +161,25 @@ void init() {
         sendStaticAsset(MANIFEST_WEBMANIFEST, MANIFEST_WEBMANIFEST_LEN, "application/manifest+json; charset=utf-8", false, UI_ETAG, "no-cache");
     });
 
-    // Wi-Fi scan API for setup portal (deduplicated by SSID, strongest signal kept)
+    // Non-blocking Wi-Fi scan API for setup portal (deduplicated by SSID, strongest signal kept)
+    // Returns 202 {"scanning":true} while an async channel sweep is in flight, then 200 {"networks":[...]}.
     server.on("/api/wifi/scan", HTTP_GET, []() {
         configureFastClient();
-        int n = WiFi.scanNetworks(false, false);
+        int16_t status = WiFi.scanComplete();
+        if (status == WIFI_SCAN_RUNNING) {
+            server.send(202, "application/json", "{\"scanning\":true}");
+            return;
+        }
+        if (status == WIFI_SCAN_FAILED || status < 0) {
+            int16_t startRes = WiFi.scanNetworks(true, false, false, 150);
+            if (startRes == WIFI_SCAN_RUNNING) {
+                server.send(202, "application/json", "{\"scanning\":true}");
+                return;
+            }
+            status = startRes;
+        }
+
+        int n = (status >= 0) ? (int)status : 0;
         DynamicJsonDocument doc(4096);
         JsonArray networks = doc.createNestedArray("networks");
 
@@ -422,7 +448,12 @@ void init() {
         doc["drawingAutoCycle"] = LEDManager::getDrawingAutoCycle();
         doc["drawingCycleSec"] = LEDManager::getDrawingCycleSeconds();
 
+        uint32_t configRev = LEDManager::getConfigRevision();
+        doc["configRev"] = configRev;
+
         bool includeModes = server.hasArg("full");
+        bool includeConfigArrays = includeModes || !server.hasArg("rev") ||
+                                   ((uint32_t)server.arg("rev").toInt() != configRev);
         if (includeModes) {
             JsonArray modes = doc.createNestedArray("modes");
             JsonArray clockModes = doc.createNestedArray("clockModes");
@@ -434,18 +465,20 @@ void init() {
             }
         }
 
-        JsonArray vizOrderArr = doc.createNestedArray("vizOrder");
-        uint8_t orderBuf[MODE_COUNT];
-        uint8_t orderCount = LEDManager::getVisualizerOrder(orderBuf, MODE_COUNT);
-        for (uint8_t i = 0; i < orderCount; i++) {
-            vizOrderArr.add(orderBuf[i]);
-        }
+        if (includeConfigArrays) {
+            JsonArray vizOrderArr = doc.createNestedArray("vizOrder");
+            uint8_t orderBuf[MODE_COUNT];
+            uint8_t orderCount = LEDManager::getVisualizerOrder(orderBuf, MODE_COUNT);
+            for (uint8_t i = 0; i < orderCount; i++) {
+                vizOrderArr.add(orderBuf[i]);
+            }
 
-        JsonArray modeColors = doc.createNestedArray("modeColors");
-        for (int i = 0; i < MODE_COUNT; i++) {
-            JsonObject mc = modeColors.createNestedObject();
-            mc["useHue"] = LEDManager::getModeUseHue((VisualizerMode)i);
-            mc["hue"] = LEDManager::getModeHue((VisualizerMode)i);
+            JsonArray modeColors = doc.createNestedArray("modeColors");
+            for (int i = 0; i < MODE_COUNT; i++) {
+                JsonObject mc = modeColors.createNestedObject();
+                mc["useHue"] = LEDManager::getModeUseHue((VisualizerMode)i);
+                mc["hue"] = LEDManager::getModeHue((VisualizerMode)i);
+            }
         }
 
         serializeJson(doc, jsonBuf, sizeof(jsonBuf));
@@ -490,11 +523,7 @@ void init() {
             LEDManager::setCountdownMode(doc["countdownMode"].as<bool>());
         }
         if (doc["resetUseHue"] | false) {
-            for (int i = 0; i < MODE_COUNT; i++) {
-                if (LEDManager::getModeUseHue((VisualizerMode)i)) {
-                    LEDManager::setModeUseHue((VisualizerMode)i, false, true);
-                }
-            }
+            LEDManager::resetAllModeUseHue(true);
         }
         if (doc.containsKey("mode")) {
             int m = doc["mode"];
@@ -885,6 +914,7 @@ void init() {
         server.send(404, "text/plain", "Not Found");
     });
 
+    server.enableDelay(false); // Disable Nagle (TCP_NODELAY) globally for all responses
     server.begin();
     Serial.println("[WebManager] Server started successfully.");
 }

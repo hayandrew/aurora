@@ -4748,6 +4748,8 @@
       }
 
       const POLL_HEALTHY_MS = 500;
+      const POLL_IDLE_MS = 1500;
+      const POLL_SLEEP_MS = 2500;
       const POLL_BACKOFF_MS = 2000;
       const FETCH_TIMEOUT_MS = 3500;
 
@@ -4755,6 +4757,7 @@
       let pollTimer = null;
       let consecutiveErrors = 0;
       let activeCommands = 0;
+      let lastConfigRev = null;
 
       async function fetchWithTimeout(
         url,
@@ -5311,7 +5314,21 @@
           text.innerText = isConnected ? "Connected" : "Reconnecting...";
       }
 
-      function scheduleNextPoll(delayMs = POLL_HEALTHY_MS) {
+      function getDesiredPollIntervalMs() {
+        if (uiCache.on === false) return POLL_SLEEP_MS;
+        const vuMeterActive =
+          currentPage === "home" &&
+          !isAnimatedMode &&
+          !isDrawingMode &&
+          !isCountdownMode;
+        const countdownActive =
+          countdownState === "running" || countdownState === "exploding";
+        return vuMeterActive || countdownActive
+          ? POLL_HEALTHY_MS
+          : POLL_IDLE_MS;
+      }
+
+      function scheduleNextPoll(delayMs = getDesiredPollIntervalMs()) {
         cancelPollTimer();
         if (document.hidden && modesList.length > 0) return;
         pollTimer = setTimeout(fetchStatus, delayMs);
@@ -5324,22 +5341,30 @@
         }
         if (statusInFlight) return;
         if (activeCommands > 0 || drawPointerDown || drawFlushInFlight) {
-          scheduleNextPoll(POLL_HEALTHY_MS);
+          scheduleNextPoll(getDesiredPollIntervalMs());
           return;
         }
         statusInFlight = true;
         const requestTime = Date.now();
-        let nextDelay = POLL_HEALTHY_MS;
+        let nextDelay = getDesiredPollIntervalMs();
         try {
           const url =
-            modesList.length === 0 ? `${API_STATUS}?full=1` : API_STATUS;
+            modesList.length === 0
+              ? `${API_STATUS}?full=1`
+              : lastConfigRev !== null
+                ? `${API_STATUS}?rev=${lastConfigRev}`
+                : API_STATUS;
           const res = await fetchWithTimeout(url, {}, FETCH_TIMEOUT_MS);
           if (!res.ok) throw new Error("API Error");
           const data = await res.json();
 
+          if (typeof data.configRev === "number") {
+            lastConfigRev = data.configRev;
+          }
           consecutiveErrors = 0;
           setConnectionStatus(true);
           updateUI(data, requestTime);
+          nextDelay = getDesiredPollIntervalMs();
         } catch (_) {
           consecutiveErrors++;
           nextDelay = POLL_BACKOFF_MS;
