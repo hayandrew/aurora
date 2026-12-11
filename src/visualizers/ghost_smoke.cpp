@@ -24,9 +24,21 @@ static constexpr int MAX_WISPS = 18;
 static SmokeWisp wisps[MAX_WISPS];
 static float smokeField[MATRIX_HEIGHT][MATRIX_WIDTH];
 static float tintField[MATRIX_HEIGHT][MATRIX_WIDTH];
+static float sinLUT[256];
 static bool initialized = false;
 static float currentTime = 0.0f;
 static float smoothEnergy = 0.0f;
+
+static inline float fastSin(float rad) {
+    // Map radians to [0, 256) using 256 / (2 * PI) = 40.7436654f
+    int idx = (int)(rad * 40.7436654f) & 255;
+    return sinLUT[idx];
+}
+
+static inline float fastCos(float rad) {
+    int idx = ((int)(rad * 40.7436654f) + 64) & 255;
+    return sinLUT[idx];
+}
 
 static void spawnWisp(SmokeWisp& w, bool randomHeight) {
     w.x = 1.5f + ((float)random(0, (MATRIX_WIDTH - 3) * 100) / 100.0f);
@@ -40,6 +52,9 @@ static void spawnWisp(SmokeWisp& w, bool randomHeight) {
 }
 
 static void initGhostSmoke() {
+    for (int i = 0; i < 256; i++) {
+        sinLUT[i] = sinf((float)i * 0.0245436926f); // 2*PI / 256
+    }
     for (int y = 0; y < MATRIX_HEIGHT; y++) {
         for (int x = 0; x < MATRIX_WIDTH; x++) {
             smokeField[y][x] = 0.0f;
@@ -96,10 +111,10 @@ void drawGhostSmoke() {
         w.life += dt;
 
         // Invisible multi-frequency air currents curling horizontally as smoke ascends
-        float curl1 = sinf(w.y * 0.42f - currentTime * 1.15f + w.phase);
-        float curl2 = cosf(w.x * 0.35f + w.y * 0.25f + currentTime * 0.73f);
+        float curl1 = fastSin(w.y * 0.42f - currentTime * 1.15f + w.phase);
+        float curl2 = fastCos(w.x * 0.35f + w.y * 0.25f + currentTime * 0.73f);
         float vx = (curl1 * 1.65f + curl2 * 0.95f) * (1.0f + smoothEnergy * 0.65f);
-        float lift = w.vy * (0.85f + 0.35f * sinf(w.x * 0.4f + currentTime * 0.9f)) * (1.0f + smoothEnergy * 0.45f);
+        float lift = w.vy * (0.85f + 0.35f * fastSin(w.x * 0.4f + currentTime * 0.9f)) * (1.0f + smoothEnergy * 0.45f);
 
         w.x += vx * dt;
         w.y += lift * dt;
@@ -131,10 +146,13 @@ void drawGhostSmoke() {
 
         for (int py = minY; py <= maxY; py++) {
             float dy = (float)py - w.y;
+            float dy2 = dy * dy;
             for (int px = minX; px <= maxX; px++) {
                 float dx = (float)px - w.x;
-                float d2 = dx * dx + dy * dy;
-                float contrib = density * expf(-d2 * invR2 * 1.35f) * dt * 5.2f;
+                float d2 = dx * dx + dy2;
+                float falloff = 1.0f - d2 * invR2 * 0.35f;
+                if (falloff <= 0.0f) continue;
+                float contrib = density * (falloff * falloff * falloff) * dt * 5.2f;
                 if (contrib > 0.001f) {
                     float prev = smokeField[py][px];
                     float next = min(1.35f, prev + contrib);
@@ -146,17 +164,21 @@ void drawGhostSmoke() {
         }
     }
 
-    // Subtle rising mist tendrils from the base so the smoke always feels anchored at the bottom
+    // Subtle rising mist tendrils from the base (fast LUT trig, zero powf)
+    float tendrilScale = 0.42f + smoothEnergy * 0.25f;
     for (int y = 0; y < MATRIX_HEIGHT; y++) {
         float yNorm = (float)y / (float)(MATRIX_HEIGHT - 1);
-        float heightAtten = powf(1.0f - yNorm, 1.35f);
+        float invY = 1.0f - yNorm;
+        float heightAtten = invY * (0.75f + 0.25f * invY) * tendrilScale;
+        float fy = (float)y;
+
         for (int x = 0; x < MATRIX_WIDTH; x++) {
             float fx = (float)x;
-            float fy = (float)y;
-            float warp = sinf(fy * 0.45f - currentTime * 1.1f + fx * 0.18f) * 1.3f;
-            float tendril = 0.5f + 0.5f * sinf((fx + warp) * 0.72f + currentTime * 0.42f);
-            float tendril2 = 0.5f + 0.5f * cosf((fx - warp * 0.7f) * 0.48f - fy * 0.30f + currentTime * 0.61f);
-            float ambientWisp = powf(tendril * tendril2, 2.2f) * heightAtten * (0.42f + smoothEnergy * 0.25f);
+            float warp = fastSin(fy * 0.45f - currentTime * 1.1f + fx * 0.18f) * 1.3f;
+            float tendril = 0.5f + 0.5f * fastSin((fx + warp) * 0.72f + currentTime * 0.42f);
+            float tendril2 = 0.5f + 0.5f * fastCos((fx - warp * 0.7f) * 0.48f - fy * 0.30f + currentTime * 0.61f);
+            float prod = tendril * tendril2;
+            float ambientWisp = prod * prod * (0.85f + 0.15f * prod) * heightAtten;
 
             float val = constrain(smokeField[y][x] + ambientWisp, 0.0f, 1.0f);
             // Soft S-curve for smoky translucency over deep black

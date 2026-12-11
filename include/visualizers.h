@@ -46,5 +46,7 @@ void drawLiquidSpectrum();
 void drawTheAbyss();
 void drawRockyLips();
 void drawOnePiece();
+void drawBlocks();
+void drawCountdown();
 
 #endif // VISUALIZERS_H

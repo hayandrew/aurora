@@ -14,6 +14,7 @@
 CRGB leds[NUM_LEDS];
 static bool animatedMode = false;
 static bool drawingMode = false;
+static bool countdownMode = false;
 static VisualizerMode currentMode = MODE_BIOLUMINESCENCE;
 static bool autoCycleEnabled = false;
 static uint8_t currentBrightness = 102; // 40% (102/255)
@@ -247,7 +248,9 @@ void update() {
         return;
     }
 
-    if (drawingMode) {
+    if (countdownMode) {
+        drawCountdown();
+    } else if (drawingMode) {
         if (!drawingRedrawNeeded &&
             currentBrightness == lastDrawBri &&
             wifiConnected == lastDrawConnected) {
@@ -373,6 +376,9 @@ void update() {
             case MODE_DIAGNOSTIC_HEART:
                 drawDiagnosticHeart();
                 break;
+            case MODE_BLOCKS:
+                drawBlocks();
+                break;
             default:
                 FastLED.clear();
                 break;
@@ -401,7 +407,7 @@ void setMode(VisualizerMode mode, bool saveToPrefs) {
 
 static void syncAudioCaptureState() {
     AudioProcessor::setAnimatedMode(animatedMode);
-    if (!drawingMode && !animatedMode) {
+    if (!drawingMode && !countdownMode && !animatedMode) {
         AudioProcessor::resume();
     } else {
         AudioProcessor::pause();
@@ -426,6 +432,9 @@ bool isDrawingMode() {
 }
 
 void setDrawingMode(bool enabled, bool saveToPrefs) {
+    if (enabled && countdownMode) {
+        countdownMode = false;
+    }
     if (drawingMode != enabled) {
         drawingMode = enabled;
         drawingRedrawNeeded = true;
@@ -438,6 +447,23 @@ void setDrawingMode(bool enabled, bool saveToPrefs) {
     if (saveToPrefs) {
         SettingsManager::saveDrawingMode(drawingMode);
     }
+}
+
+bool isCountdownMode() {
+    return countdownMode;
+}
+
+void setCountdownMode(bool enabled) {
+    if (enabled && drawingMode) {
+        drawingMode = false;
+        drawingRedrawNeeded = true;
+    }
+    if (countdownMode != enabled) {
+        countdownMode = enabled;
+        FastLED.clear();
+    }
+    syncAudioCaptureState();
+    Serial.printf("[LED] Countdown Mode: %s\n", countdownMode ? "ON" : "OFF");
 }
 
 bool isClockMode(VisualizerMode mode) {
@@ -523,6 +549,7 @@ const char* getModeName(VisualizerMode mode) {
         case MODE_ONE_PIECE:          return "One Piece";
         case MODE_PRIDE_FLAG:         return "Pride Flag";
         case MODE_DIAGNOSTIC_HEART:   return "Beating Heart";
+        case MODE_BLOCKS:             return "Blocks";
         // case MODE_NOISE:              return "Ambient Noise";
         // case MODE_FIRE_PORTAL:        return "Fire Portal";
         // case MODE_SUBSCRIBE:          return "Subscribe";

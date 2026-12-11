@@ -304,7 +304,8 @@ void loop() {
                      currentMode == MODE_ROCKY_LIPS ||
                      currentMode == MODE_ONE_PIECE ||
                      currentMode == MODE_PRIDE_FLAG ||
-                     currentMode == MODE_DIAGNOSTIC_HEART);
+                     currentMode == MODE_DIAGNOSTIC_HEART ||
+                     currentMode == MODE_BLOCKS);
     if (!isDrawing && !isAnimated && needsFft) {
       unsigned long nowFft = millis();
       if (FFT_MIN_INTERVAL_MS == 0 || (nowFft - lastFftMs >= FFT_MIN_INTERVAL_MS)) {

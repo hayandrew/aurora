@@ -10,6 +10,13 @@ enum SourceMode {
     SOURCE_COUNT
 };
 
+enum CountdownState {
+    COUNTDOWN_IDLE = 0,
+    COUNTDOWN_RUNNING,
+    COUNTDOWN_PAUSED,
+    COUNTDOWN_EXPLODING
+};
+
 enum VisualizerMode {
     MODE_WHITE_WAVEFORM = 0,
     MODE_AUDIO_PARTICLES,
@@ -45,6 +52,7 @@ enum VisualizerMode {
     MODE_ONE_PIECE,
     MODE_PRIDE_FLAG,
     MODE_DIAGNOSTIC_HEART,
+    MODE_BLOCKS,
     // MODE_NOISE,
     // MODE_FIRE_PORTAL,
     // MODE_SUBSCRIBE,
@@ -52,12 +60,24 @@ enum VisualizerMode {
 };
 
 namespace LEDManager {
-    // Independent global Animated mode ("Mute Mic") and Drawing mode states
+    // Independent global Animated mode ("Mute Mic"), Drawing mode, and Countdown mode states
     bool isAnimatedMode();
     void setAnimatedMode(bool enabled, bool saveToPrefs = true);
     bool isDrawingMode();
     void setDrawingMode(bool enabled, bool saveToPrefs = true);
+    bool isCountdownMode();
+    void setCountdownMode(bool enabled);
     bool isClockMode(VisualizerMode mode);
+
+    // Countdown timer controls and status
+    CountdownState getCountdownState();
+    const char* getCountdownStateName();
+    uint32_t getCountdownRemainingMs();
+    uint32_t getCountdownDurationMs();
+    void startCountdown(uint32_t durationMs);
+    void resumeCountdown();
+    void pauseCountdown();
+    void clearCountdown();
 
     // Derived effective source helper (Drawing > Animated > Sound)
     SourceMode getSource();

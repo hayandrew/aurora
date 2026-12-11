@@ -22,6 +22,11 @@ static constexpr int MAX_ORBITERS = 26;
 static OrbitParticle orbiters[MAX_ORBITERS];
 static float trailGlow[MATRIX_HEIGHT][MATRIX_WIDTH];
 static float trailHeat[MATRIX_HEIGHT][MATRIX_WIDTH];
+static float lutVoidMask[MATRIX_HEIGHT][MATRIX_WIDTH];
+static float lutRingProfile[MATRIX_HEIGHT][MATRIX_WIDTH];
+static float lutOuterHaze[MATRIX_HEIGHT][MATRIX_WIDTH];
+static float lutCosA[MATRIX_HEIGHT][MATRIX_WIDTH];
+static float lutSinA[MATRIX_HEIGHT][MATRIX_WIDTH];
 static bool initialized = false;
 static float ringPhase = 0.0f;
 static float smoothEnergy = 0.0f;
@@ -45,8 +50,40 @@ static void spawnOrbiter(OrbitParticle& p, bool randomRadius) {
 }
 
 static void initEventHorizon() {
+    const float cx = ((float)MATRIX_WIDTH - 1.0f) * 0.5f;
+    const float cy = ((float)MATRIX_HEIGHT - 1.0f) * 0.5f;
+    const float horizonR = getHorizonRadius();
+    const float ringR = horizonR + 0.85f;
+    const float aaHalfWidth = 0.5f;
+
     for (int y = 0; y < MATRIX_HEIGHT; y++) {
+        float dy = (float)y - cy;
         for (int x = 0; x < MATRIX_WIDTH; x++) {
+            float dx = (float)x - cx;
+            float r = sqrtf(dx * dx + dy * dy);
+
+            if (r <= horizonR - aaHalfWidth) {
+                lutVoidMask[y][x] = 0.0f;
+            } else if (r < horizonR + aaHalfWidth) {
+                float t = (r - (horizonR - aaHalfWidth)) / (2.0f * aaHalfWidth);
+                lutVoidMask[y][x] = t * t * (3.0f - 2.0f * t);
+            } else {
+                lutVoidMask[y][x] = 1.0f;
+            }
+
+            float ringDist = r - ringR;
+            float ringDist2 = ringDist * ringDist;
+            lutRingProfile[y][x] = expf(-ringDist2 * 1.45f);
+            lutOuterHaze[y][x]   = expf(-ringDist2 * 0.14f) * 0.12f;
+
+            if (r > 1e-4f) {
+                lutCosA[y][x] = dx / r;
+                lutSinA[y][x] = dy / r;
+            } else {
+                lutCosA[y][x] = 1.0f;
+                lutSinA[y][x] = 0.0f;
+            }
+
             trailGlow[y][x] = 0.0f;
             trailHeat[y][x] = 0.4f;
         }
@@ -122,7 +159,6 @@ void drawEventHorizon() {
     const float cx = ((float)MATRIX_WIDTH - 1.0f) * 0.5f;
     const float cy = ((float)MATRIX_HEIGHT - 1.0f) * 0.5f;
     const float horizonR = getHorizonRadius();
-    const float ringR = horizonR + 0.85f;
     const float maxR = (float)max((int)MATRIX_WIDTH, (int)MATRIX_HEIGHT) * 0.56f;
 
     // Smooth exponential fade on orbital particle trails
@@ -137,9 +173,10 @@ void drawEventHorizon() {
     for (int i = 0; i < MAX_ORBITERS; i++) {
         OrbitParticle& p = orbiters[i];
         float normR = max(0.28f, p.radius / maxR);
-        // Keplerian-inspired acceleration as particles spiral inward
-        float angularVel = (p.baseSpeed / powf(normR, 1.25f)) * (0.72f + smoothEnergy * 0.55f);
-        float radialVel = (p.infallRate / powf(normR, 0.85f)) * (0.75f + smoothEnergy * 0.45f);
+        // Fast algebraic Keplerian-inspired acceleration (zero powf)
+        float invNormR = 1.0f / normR;
+        float angularVel = p.baseSpeed * invNormR * (0.75f + 0.25f * invNormR) * (0.72f + smoothEnergy * 0.55f);
+        float radialVel = p.infallRate * (0.4f + 0.6f * invNormR) * (0.75f + smoothEnergy * 0.45f);
 
         p.angle += angularVel * dt;
         if (p.angle > 6.2831853f) p.angle -= 6.2831853f;
@@ -169,7 +206,9 @@ void drawEventHorizon() {
                 float dx = (float)gx - px;
                 float dy = (float)gy - py;
                 float d2 = dx * dx + dy * dy;
-                float w = expf(-d2 * 2.2f) * pBri;
+                float falloff = 1.0f - d2 * 0.42f;
+                if (falloff <= 0.0f) continue;
+                float w = falloff * falloff * pBri;
                 if (w > 0.02f) {
                     float prev = trailGlow[gy][gx];
                     float next = min(1.35f, prev + w * 0.65f);
@@ -181,38 +220,39 @@ void drawEventHorizon() {
         }
     }
 
-    // Render black hole void, fluctuating photon ring, and spiraling particle trails
-    for (int y = 0; y < MATRIX_HEIGHT; y++) {
-        float dy = (float)y - cy;
-        for (int x = 0; x < MATRIX_WIDTH; x++) {
-            float dx = (float)x - cx;
-            float r = sqrtf(dx * dx + dy * dy);
+    // Precompute ring phase trig once per frame outside pixel loop
+    float p1 = ringPhase * 1.35f;
+    float p2 = ringPhase * 2.6f;
+    float p3 = ringPhase * 1.85f;
+    float sp1 = sinf(p1), cp1 = cosf(p1);
+    float sp2 = sinf(p2), cp2 = cosf(p2);
+    float sp3 = sinf(p3), cp3 = cosf(p3);
+    float energyGain = 0.68f + smoothEnergy * 0.38f;
 
-            // Antialiased black event horizon void (1px smoothstep edge)
-            const float aaHalfWidth = 0.5f;
-            if (r <= horizonR - aaHalfWidth) {
+    // Render black hole void, fluctuating photon ring, and spiraling particle trails (zero trig/sqrtf/expf)
+    for (int y = 0; y < MATRIX_HEIGHT; y++) {
+        for (int x = 0; x < MATRIX_WIDTH; x++) {
+            float voidMask = lutVoidMask[y][x];
+            if (voidMask <= 0.0f) {
                 leds[getLEDIndex((uint8_t)x, (uint8_t)y)] = CRGB::Black;
                 continue;
             }
-            float voidMask = 1.0f;
-            if (r < horizonR + aaHalfWidth) {
-                float t = (r - (horizonR - aaHalfWidth)) / (2.0f * aaHalfWidth);
-                voidMask = t * t * (3.0f - 2.0f * t);
-            }
 
-            float ang = atan2f(dy, dx);
+            float c1 = lutCosA[y][x];
+            float s1 = lutSinA[y][x];
+            float c2 = c1 * c1 - s1 * s1;
+            float s2 = 2.0f * s1 * c1;
+            float c3 = c2 * c1 - s2 * s1;
+            float s3 = s2 * c1 + c2 * s1;
 
-            // Fluctuating relativistic photon ring around the void
-            float ringDist = fabsf(r - ringR);
-            float ringProfile = expf(-(ringDist * ringDist) * 1.45f);
-            float doppler = 0.68f + 0.32f * sinf(ang - ringPhase * 1.35f);
-            float shimmer = 0.80f + 0.20f * sinf(ang * 3.0f + ringPhase * 2.6f)
-                                  + 0.14f * cosf(ang * 2.0f - ringPhase * 1.85f);
-            float ringBri = ringProfile * doppler * shimmer * (0.68f + smoothEnergy * 0.38f);
+            float doppler = 0.68f + 0.32f * (s1 * cp1 - c1 * sp1);
+            float shimmer = 0.80f + 0.20f * (s3 * cp2 + c3 * sp2)
+                                  + 0.14f * (c2 * cp3 + s2 * sp3);
+
+            float ringProfile = lutRingProfile[y][x];
+            float ringBri = ringProfile * doppler * shimmer * energyGain;
             float ringHeat = constrain(0.35f + ringProfile * 0.45f + doppler * 0.22f, 0.0f, 1.0f);
-
-            // Subtle outer accretion haze
-            float outerHaze = expf(-((r - ringR) * (r - ringR)) * 0.14f) * 0.12f * shimmer;
+            float outerHaze = lutOuterHaze[y][x] * shimmer;
 
             float pGlow = trailGlow[y][x];
             float totalBri = constrain((ringBri + outerHaze + pGlow * 0.92f) * voidMask, 0.0f, 1.0f);

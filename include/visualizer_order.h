@@ -35,6 +35,7 @@ static const VisualizerMode DEFAULT_VISUALIZER_ORDER[] = {
     MODE_ONE_PIECE,
     MODE_PRIDE_FLAG,
     MODE_DIAGNOSTIC_HEART,
+    MODE_BLOCKS,
 };
 
 static constexpr uint8_t DEFAULT_VISUALIZER_ORDER_COUNT =
