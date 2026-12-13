@@ -1,0 +1,24 @@
+{
+  "name": "aurora-mobile-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aurora LED Control Center — iOS & Android Capacitor App",
+  "type": "module",
+  "scripts": {
+    "build:web": "node ./scripts/sync-web.mjs --web-only",
+    "sync": "node ./scripts/sync-web.mjs",
+    "open:ios": "npx cap open ios",
+    "open:android": "npx cap open android",
+    "run:ios": "node ./scripts/sync-web.mjs && npx cap run ios",
+    "run:android": "node ./scripts/sync-web.mjs && npx cap run android",
+    "assets": "node ./scripts/generate-assets.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
+}

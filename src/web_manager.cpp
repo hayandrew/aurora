@@ -20,6 +20,7 @@ static inline void configureFastClient() {
     WiFiClient client = server.client();
     client.setNoDelay(true);
     client.setTimeout(1); // Fail fast on dead sockets so loop() / LEDManager::update() never stalls
+    server.sendHeader("Access-Control-Allow-Origin", "*");
 }
 
 static void sendStaticAsset(const uint8_t* data,
@@ -280,15 +281,16 @@ void init() {
         server.send(200, "application/json", response);
     });
 
-    // Lightweight CORS-enabled readiness ping so setup page can auto-redirect once panel rejoins LAN
+    // Lightweight CORS-enabled readiness ping so setup page & mobile app can identify panels on LAN
     server.on("/api/ping", HTTP_GET, []() {
         configureFastClient();
-        server.sendHeader("Access-Control-Allow-Origin", "*");
         server.sendHeader("Cache-Control", "no-store");
-        StaticJsonDocument<256> doc;
+        StaticJsonDocument<320> doc;
         doc["ok"] = true;
         doc["setupMode"] = WiFiManager::isSetupMode();
         doc["deviceId"] = WiFiManager::getDeviceId();
+        doc["panelName"] = WiFiManager::getPanelName();
+        doc["chip"] = BOARD_CHIP_NAME;
         doc["hostname"] = WiFiManager::getHostname() + ".local";
         doc["ip"] = WiFiManager::isConnected() ? WiFi.localIP().toString() : WiFi.softAPIP().toString();
         String response;
@@ -905,6 +907,15 @@ void init() {
     });
 
     server.onNotFound([]() {
+        // Answer CORS preflight requests for mobile app / local desktop dev clients
+        if (server.method() == HTTP_OPTIONS) {
+            configureFastClient();
+            server.sendHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+            server.sendHeader("Access-Control-Allow-Headers", "Content-Type, If-None-Match");
+            server.sendHeader("Access-Control-Max-Age", "86400");
+            server.send(204);
+            return;
+        }
         // Redirect all unknown paths during Setup AP mode to trigger OS Captive Portal popups
         if (WiFiManager::isSetupMode()) {
             server.sendHeader("Location", String("http://") + WiFi.softAPIP().toString() + "/", true);

@@ -2704,11 +2704,11 @@
 
       .draw-grid {
         display: grid;
-        grid-template-columns: repeat(16, 1fr);
-        grid-template-rows: repeat(16, 1fr);
+        grid-template-columns: repeat(var(--draw-cols, 16), 1fr);
+        grid-template-rows: repeat(var(--draw-rows, 16), 1fr);
         gap: 0;
         width: 100%;
-        aspect-ratio: 1 / 1;
+        aspect-ratio: var(--draw-cols, 16) / var(--draw-rows, 16);
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 6px;
         overflow: hidden;
@@ -2726,6 +2726,15 @@
 
       .draw-cell.lit {
         box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+      }
+
+      dialog:modal {
+        overscroll-behavior: contain;
+      }
+
+      dialog::backdrop {
+        overflow: hidden;
+        overscroll-behavior: contain;
       }
 
       .draw-color-dialog {
@@ -4966,6 +4975,44 @@
       const API_SETTINGS = "/api/settings";
       const API_COUNTDOWN = "/api/countdown";
 
+      function normalizeAuroraBaseUrl(raw) {
+        let val = String(raw || "").trim();
+        if (!val) return "";
+        if (!/^https?:\/\//i.test(val)) val = `http://${val}`;
+        return val.replace(/\/+$/, "");
+      }
+
+      const IS_NATIVE_APP_SHELL = !!(
+        window.Capacitor ||
+        new URLSearchParams(window.location.search).get("app") === "1"
+      );
+
+      let auroraApiBase = (() => {
+        if (typeof window.AURORA_API_BASE === "string") {
+          return normalizeAuroraBaseUrl(window.AURORA_API_BASE);
+        }
+        const hostParam = new URLSearchParams(window.location.search).get(
+          "host",
+        );
+        if (hostParam) return normalizeAuroraBaseUrl(hostParam);
+        if (IS_NATIVE_APP_SHELL) {
+          try {
+            return normalizeAuroraBaseUrl(
+              localStorage.getItem("aurora.activeApiBase") || "",
+            );
+          } catch (_) {
+            return "";
+          }
+        }
+        return "";
+      })();
+
+      function resolveAuroraApiUrl(url) {
+        if (!auroraApiBase || typeof url !== "string") return url;
+        if (/^https?:\/\//i.test(url)) return url;
+        return `${auroraApiBase}${url.startsWith("/") ? "" : "/"}${url}`;
+      }
+
       const PAGE_META = {
         home: { title: "Home", theme: "", icon: "" },
         visualizers: {
@@ -5616,10 +5663,22 @@
         options = {},
         timeoutMs = FETCH_TIMEOUT_MS,
       ) {
+        if (
+          IS_NATIVE_APP_SHELL &&
+          !auroraApiBase &&
+          typeof url === "string" &&
+          url.startsWith("/")
+        ) {
+          throw new Error("No panel selected");
+        }
+        const resolvedUrl = resolveAuroraApiUrl(url);
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
-          return await fetch(url, { ...options, signal: controller.signal });
+          return await fetch(resolvedUrl, {
+            ...options,
+            signal: controller.signal,
+          });
         } finally {
           clearTimeout(timer);
         }
@@ -6149,13 +6208,21 @@
 
       // --- Connection & Status Sync ---
       function setConnectionStatus(isConnected) {
-        if (uiCache.connected === isConnected) return;
+        const changed = uiCache.connected !== isConnected;
         uiCache.connected = isConnected;
-        const dot = document.getElementById("status-dot");
-        const text = document.getElementById("status-text");
-        if (dot) dot.classList.toggle("disconnected", !isConnected);
-        if (text)
-          text.innerText = isConnected ? "Connected" : "Reconnecting...";
+        if (changed) {
+          const dot = document.getElementById("status-dot");
+          const text = document.getElementById("status-text");
+          if (dot) dot.classList.toggle("disconnected", !isConnected);
+          if (text && !text.dataset.appManaged) {
+            text.innerText = isConnected ? "Connected" : "Reconnecting...";
+          }
+          window.dispatchEvent(
+            new CustomEvent("aurora:connection", {
+              detail: { connected: isConnected, apiBase: auroraApiBase },
+            }),
+          );
+        }
       }
 
       function getDesiredPollIntervalMs() {
@@ -6179,6 +6246,11 @@
       }
 
       async function fetchStatus() {
+        if (IS_NATIVE_APP_SHELL && !auroraApiBase) {
+          cancelPollTimer();
+          setConnectionStatus(false);
+          return;
+        }
         if (document.hidden && modesList.length > 0) {
           cancelPollTimer();
           return;
@@ -6590,6 +6662,12 @@
         } else if (data.modeColors) {
           syncModeColorsUI(data.modeColors, requestTime);
         }
+
+        window.dispatchEvent(
+          new CustomEvent("aurora:status", {
+            detail: { data, apiBase: auroraApiBase },
+          }),
+        );
       }
 
       // --- Color Conversion & Mode Grids (Reverse Enum Order) ---
@@ -7637,7 +7715,10 @@
       let drawBrightness = 100;
       let drawColor = "#00ffff";
       let drawTool = "draw";
-      let drawPixels = new Array(256).fill("000000");
+      let drawWidth = 16;
+      let drawHeight = 16;
+      let drawPixelCount = 256;
+      let drawPixels = new Array(drawPixelCount).fill("000000");
       let drawClipboard = null;
       let drawCopyFeedbackTimer = null;
       let drawPasteFeedbackTimer = null;
@@ -7850,7 +7931,7 @@
 
       function syncLocalDrawingMask() {
         let hasLit = false;
-        for (let i = 0; i < 256; i++) {
+        for (let i = 0; i < drawPixelCount; i++) {
           if (drawPixels[i] !== "000000") {
             hasLit = true;
             break;
@@ -7944,6 +8025,40 @@
         if (dlg && dlg.open) dlg.close();
       }
 
+      function buildDrawingGridCells() {
+        const grid = document.getElementById("draw-grid");
+        if (!grid) return;
+        grid.style.setProperty("--draw-cols", String(drawWidth));
+        grid.style.setProperty("--draw-rows", String(drawHeight));
+        grid.innerHTML = "";
+        for (let row = 0; row < drawHeight; row++) {
+          const y = drawHeight - 1 - row;
+          for (let x = 0; x < drawWidth; x++) {
+            const cell = document.createElement("div");
+            cell.className = "draw-cell";
+            cell.id = `draw-cell-${x}-${y}`;
+            cell.dataset.x = x;
+            cell.dataset.y = y;
+            grid.appendChild(cell);
+          }
+        }
+      }
+
+      function configureDrawingGrid(w, h) {
+        const nextW = parseInt(w, 10) || 16;
+        const nextH = parseInt(h, 10) || 16;
+        if (nextW === drawWidth && nextH === drawHeight) return;
+        drawWidth = nextW;
+        drawHeight = nextH;
+        drawPixelCount = drawWidth * drawHeight;
+        drawPixels = new Array(drawPixelCount).fill("000000");
+        drawClipboard = null;
+        const pasteBtn = document.getElementById("draw-btn-paste");
+        if (pasteBtn) pasteBtn.disabled = true;
+        drawLoaded = false;
+        buildDrawingGridCells();
+      }
+
       function initDrawingUI() {
         const colorDlg = document.getElementById("draw-color-dialog");
         if (colorDlg) {
@@ -8011,25 +8126,19 @@
         onDrawHueInput(180);
 
         const grid = document.getElementById("draw-grid");
-        grid.innerHTML = "";
-        for (let row = 0; row < 16; row++) {
-          const y = 15 - row;
-          for (let x = 0; x < 16; x++) {
-            const cell = document.createElement("div");
-            cell.className = "draw-cell";
-            cell.id = `draw-cell-${x}-${y}`;
-            cell.dataset.x = x;
-            cell.dataset.y = y;
-            grid.appendChild(cell);
-          }
-        }
+        buildDrawingGridCells();
 
         const cellFromPointer = (e) => {
           const rect = grid.getBoundingClientRect();
-          const col = Math.floor(((e.clientX - rect.left) / rect.width) * 16);
-          const row = Math.floor(((e.clientY - rect.top) / rect.height) * 16);
-          if (col < 0 || col >= 16 || row < 0 || row >= 16) return null;
-          return { x: col, y: 15 - row };
+          const col = Math.floor(
+            ((e.clientX - rect.left) / rect.width) * drawWidth,
+          );
+          const row = Math.floor(
+            ((e.clientY - rect.top) / rect.height) * drawHeight,
+          );
+          if (col < 0 || col >= drawWidth || row < 0 || row >= drawHeight)
+            return null;
+          return { x: col, y: drawHeight - 1 - row };
         };
 
         const paintLine = (x0, y0, x1, y1, hex6) => {
@@ -8123,18 +8232,18 @@
       async function floodFillAt(startX, startY, fillHex) {
         if (!fillHex || fillHex === "000000") return;
         const nextHex = fillHex.toLowerCase();
-        const startIdx = startY * 16 + startX;
+        const startIdx = startY * drawWidth + startX;
         const targetHex = (drawPixels[startIdx] || "000000").toLowerCase();
         if (targetHex === nextHex) return;
 
-        const visited = new Uint8Array(256);
+        const visited = new Uint8Array(drawPixelCount);
         const stack = [[startX, startY]];
         visited[startIdx] = 1;
         let filledAny = false;
 
         while (stack.length > 0) {
           const [cx, cy] = stack.pop();
-          const idx = cy * 16 + cx;
+          const idx = cy * drawWidth + cx;
           if ((drawPixels[idx] || "000000").toLowerCase() !== targetHex) {
             continue;
           }
@@ -8152,7 +8261,7 @@
             stack.push([cx - 1, cy]);
           }
           if (
-            cx < 15 &&
+            cx < drawWidth - 1 &&
             !visited[idx + 1] &&
             (drawPixels[idx + 1] || "000000").toLowerCase() === targetHex
           ) {
@@ -8161,18 +8270,20 @@
           }
           if (
             cy > 0 &&
-            !visited[idx - 16] &&
-            (drawPixels[idx - 16] || "000000").toLowerCase() === targetHex
+            !visited[idx - drawWidth] &&
+            (drawPixels[idx - drawWidth] || "000000").toLowerCase() ===
+              targetHex
           ) {
-            visited[idx - 16] = 1;
+            visited[idx - drawWidth] = 1;
             stack.push([cx, cy - 1]);
           }
           if (
-            cy < 15 &&
-            !visited[idx + 16] &&
-            (drawPixels[idx + 16] || "000000").toLowerCase() === targetHex
+            cy < drawHeight - 1 &&
+            !visited[idx + drawWidth] &&
+            (drawPixels[idx + drawWidth] || "000000").toLowerCase() ===
+              targetHex
           ) {
-            visited[idx + 16] = 1;
+            visited[idx + drawWidth] = 1;
             stack.push([cx, cy + 1]);
           }
         }
@@ -8189,7 +8300,7 @@
         setDrawAutoSaveHint("Saving...");
 
         let sparseHex = "";
-        for (let i = 0; i < 256; i++) {
+        for (let i = 0; i < drawPixelCount; i++) {
           const hex6 = (drawPixels[i] || "000000").toLowerCase();
           if (hex6 !== "000000") {
             sparseHex += i.toString(16).padStart(2, "0") + hex6;
@@ -8219,7 +8330,7 @@
       }
 
       function paintDrawCellHex(x, y, targetHex) {
-        const idx = y * 16 + x;
+        const idx = y * drawWidth + x;
         if (drawPixels[idx] === targetHex) return;
         drawPixels[idx] = targetHex;
         drawDirty = true;
@@ -8295,6 +8406,9 @@
           const res = await fetchWithTimeout(url, {}, FETCH_TIMEOUT_MS);
           if (!res.ok) return;
           const data = await res.json();
+          if (data.width > 0 && data.height > 0) {
+            configureDrawingGrid(data.width, data.height);
+          }
           if (data.slot !== undefined) {
             activeDrawSlot = data.slot;
             uiCache.drawingSlot = data.slot;
@@ -8302,17 +8416,17 @@
             updateActiveModeIndicators();
           }
           if (data.sparse && typeof data.p === "string") {
-            const nextPixels = new Array(256).fill("000000");
+            const nextPixels = new Array(drawPixelCount).fill("000000");
             const p = data.p;
             for (let off = 0; off + 8 <= p.length; off += 8) {
               const idx = parseInt(p.slice(off, off + 2), 16);
-              if (idx >= 0 && idx < 256) {
+              if (idx >= 0 && idx < drawPixelCount) {
                 nextPixels[idx] = p.slice(off + 2, off + 8).toLowerCase();
               }
             }
-            for (let y = 0; y < 16; y++) {
-              for (let x = 0; x < 16; x++) {
-                const idx = y * 16 + x;
+            for (let y = 0; y < drawHeight; y++) {
+              for (let x = 0; x < drawWidth; x++) {
+                const idx = y * drawWidth + x;
                 const hex6 = nextPixels[idx];
                 if (!drawLoaded || drawPixels[idx] !== hex6) {
                   drawPixels[idx] = hex6;
@@ -8321,10 +8435,10 @@
               }
             }
             drawLoaded = true;
-          } else if (data.pixels && data.pixels.length === 256 * 6) {
-            for (let y = 0; y < 16; y++) {
-              for (let x = 0; x < 16; x++) {
-                const idx = y * 16 + x;
+          } else if (data.pixels && data.pixels.length === drawPixelCount * 6) {
+            for (let y = 0; y < drawHeight; y++) {
+              for (let x = 0; x < drawWidth; x++) {
+                const idx = y * drawWidth + x;
                 const hex6 = data.pixels.slice(idx * 6, idx * 6 + 6).toLowerCase();
                 if (!drawLoaded || drawPixels[idx] !== hex6) {
                   drawPixels[idx] = hex6;
@@ -8367,9 +8481,9 @@
         drawDirty = false;
         drawPending.clear();
         let sparseHex = "";
-        for (let y = 0; y < 16; y++) {
-          for (let x = 0; x < 16; x++) {
-            const idx = y * 16 + x;
+        for (let y = 0; y < drawHeight; y++) {
+          for (let x = 0; x < drawWidth; x++) {
+            const idx = y * drawWidth + x;
             const hex6 = drawClipboard[idx] || "000000";
             drawPixels[idx] = hex6;
             renderDrawCell(x, y, hex6);
@@ -8421,9 +8535,9 @@
         drawDirty = false;
         drawPending.clear();
         drawSaveQueued = false;
-        for (let y = 0; y < 16; y++) {
-          for (let x = 0; x < 16; x++) {
-            drawPixels[y * 16 + x] = "000000";
+        for (let y = 0; y < drawHeight; y++) {
+          for (let x = 0; x < drawWidth; x++) {
+            drawPixels[y * drawWidth + x] = "000000";
             renderDrawCell(x, y, "000000");
           }
         }
@@ -8451,9 +8565,9 @@
         drawSaveQueued = false;
         const hex6 = drawColor.replace("#", "");
         const [r, g, b] = hexToRgbTuple(hex6);
-        for (let y = 0; y < 16; y++) {
-          for (let x = 0; x < 16; x++) {
-            drawPixels[y * 16 + x] = hex6;
+        for (let y = 0; y < drawHeight; y++) {
+          for (let x = 0; x < drawWidth; x++) {
+            drawPixels[y * drawWidth + x] = hex6;
             renderDrawCell(x, y, hex6);
           }
         }
@@ -8691,6 +8805,65 @@
       function initScrollHeader() {
         if (stickyHeaderEl) stickyHeaderEl.classList.remove("is-hidden");
       }
+
+      window.AuroraBridge = {
+        isNativeApp: IS_NATIVE_APP_SHELL,
+        normalizeBaseUrl: normalizeAuroraBaseUrl,
+        getApiBase: () => auroraApiBase,
+        getUiCache: () => uiCache,
+        setApiBase(nextBase, options = {}) {
+          const normalized = normalizeAuroraBaseUrl(nextBase);
+          const changed = normalized !== auroraApiBase;
+          auroraApiBase = normalized;
+          window.AURORA_API_BASE = normalized;
+          if (IS_NATIVE_APP_SHELL && options.persist !== false) {
+            try {
+              if (normalized) {
+                localStorage.setItem("aurora.activeApiBase", normalized);
+              } else {
+                localStorage.removeItem("aurora.activeApiBase");
+              }
+            } catch (_) {}
+          }
+          if (changed || options.forceReload) {
+            cancelPollTimer();
+            if (drawFlushTimer) {
+              clearTimeout(drawFlushTimer);
+              drawFlushTimer = null;
+            }
+            if (drawAutoSaveTimer) {
+              clearTimeout(drawAutoSaveTimer);
+              drawAutoSaveTimer = null;
+            }
+            drawDirty = false;
+            drawPending.clear();
+            drawSaveQueued = false;
+            drawLoaded = false;
+            modesList = [];
+            vizOrder = [];
+            lastConfigRev = null;
+            consecutiveErrors = 0;
+            statusInFlight = false;
+            Object.keys(uiCache).forEach((k) => {
+              uiCache[k] = k === "modeColors" ? [] : null;
+            });
+            setConnectionStatus(false);
+            if (normalized) {
+              fetchStatus();
+              if (currentPage === "drawing") {
+                loadDrawingCanvas();
+              }
+            }
+          }
+          window.dispatchEvent(
+            new CustomEvent("aurora:panel-changed", {
+              detail: { apiBase: auroraApiBase },
+            }),
+          );
+          return auroraApiBase;
+        },
+        refreshStatus: () => fetchStatus(),
+      };
 
       // --- Bootstrap ---
       initHeaderNavMenu();

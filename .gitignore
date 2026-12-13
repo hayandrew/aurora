@@ -22,6 +22,19 @@ clangd_output*.txt
 # Auto-generated Web UI gzip header (built from web_ui/*.html by load_env.py)
 include/web_ui_gz.h
 
+# Mobile App (Capacitor build artifacts & synced web bundles)
+mobile_app/node_modules/
+mobile_app/www/
+mobile_app/ios/App/App/public/
+mobile_app/ios/App/Pods/
+mobile_app/ios/DerivedData/
+mobile_app/android/.gradle/
+mobile_app/android/build/
+mobile_app/android/app/build/
+mobile_app/android/app/src/main/assets/public/
+mobile_app/android/app/src/main/assets/capacitor.config.json
+mobile_app/android/local.properties
+
 # Hardware setup
 hardware
 

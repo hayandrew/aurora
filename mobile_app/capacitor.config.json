@@ -1,0 +1,27 @@
+{
+  "appId": "com.andyhay.aurora",
+  "appName": "Aurora",
+  "webDir": "www",
+  "backgroundColor": "#090d16",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "SystemBars": {
+      "style": "DARK"
+    }
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#090d16",
+    "preferredContentMode": "mobile"
+  },
+  "android": {
+    "backgroundColor": "#090d16",
+    "allowMixedContent": true
+  }
+}

@@ -131,6 +131,12 @@ static void startMdnsForHost(const String& host) {
     }
     if (MDNS.begin(host.c_str())) {
         MDNS.addService("http", "tcp", 80);
+        MDNS.addService("aurora", "tcp", 80);
+        MDNS.addServiceTxt("aurora", "tcp", "id", deviceIdUpper.c_str());
+        MDNS.addServiceTxt("aurora", "tcp", "chip", BOARD_CHIP_NAME);
+        if (savedPanelName.length() > 0) {
+            MDNS.addServiceTxt("aurora", "tcp", "name", savedPanelName.c_str());
+        }
         mdnsStarted = true;
         Serial.printf("[mDNS] Responder started: http://%s.local\n", host.c_str());
     } else {
