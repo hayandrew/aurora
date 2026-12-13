@@ -59,19 +59,19 @@ void drawEyes() {
     if (!animated) {
         float* bands = AudioProcessor::getFrequencyBands();
         float bandHit = max(max(bands[0], bands[1]), bands[2]);
-        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 1500.0f, 0.0f, 1.0f);
-        float rawEnergy = constrain(bandHit * 0.60f + envNorm * 0.45f, 0.0f, 1.0f);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 2000.0f, 0.0f, 1.0f);
+        float rawEnergy = constrain(bandHit * 0.60f + envNorm * 0.40f, 0.0f, 1.0f);
         float peak = AudioProcessor::getPeakAmplitude();
         float delta = peak - lastPeak;
         lastPeak = peak;
 
-        // Bold widening ("perking up") with audio intensity
-        float targetWiden = constrain(rawEnergy * 1.15f, 0.0f, 1.15f);
-        float wAlpha = (targetWiden > soundWiden) ? min(1.0f, dt * 13.0f) : min(1.0f, dt * 3.5f);
+        // Expressive widening ("perking up") with audio intensity
+        float targetWiden = constrain(rawEnergy * 1.05f, 0.0f, 1.05f);
+        float wAlpha = (targetWiden > soundWiden) ? min(1.0f, dt * 8.0f) : min(1.0f, dt * 2.5f);
         soundWiden += (targetWiden - soundWiden) * wAlpha;
 
-        // Snappy glance on sound transients / beats
-        if ((delta > 320.0f || rawEnergy > 0.48f) && (nowMs - lastSoundGlanceMs >= 320UL)) {
+        // Occasional natural glance on distinct loud sound transients (never darting rapidly)
+        if ((delta > 520.0f || rawEnergy > 0.72f) && (nowMs - lastSoundGlanceMs >= 1150UL)) {
             lastSoundGlanceMs = nowMs;
             nextLookMs = nowMs;
         }

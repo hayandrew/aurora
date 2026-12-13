@@ -7,6 +7,7 @@
 // Reorder the lines below to change the built-in default order.
 // (Clock faces are managed separately and any unlisted non-clock visualizer is appended automatically.)
 static const VisualizerMode DEFAULT_VISUALIZER_ORDER[] = {
+    MODE_BLOCKS,
     MODE_BIOLUMINESCENCE,
     MODE_SNOW,
     MODE_HERO_WALK,
@@ -35,8 +36,8 @@ static const VisualizerMode DEFAULT_VISUALIZER_ORDER[] = {
     MODE_ONE_PIECE,
     MODE_PRIDE_FLAG,
     MODE_DIAGNOSTIC_HEART,
-    MODE_BLOCKS,
     MODE_TESLA_COIL,
+    MODE_HEDGEHOG,
 };
 
 static constexpr uint8_t DEFAULT_VISUALIZER_ORDER_COUNT =

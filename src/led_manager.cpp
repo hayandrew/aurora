@@ -15,7 +15,7 @@ CRGB leds[NUM_LEDS];
 static bool animatedMode = false;
 static bool drawingMode = false;
 static bool countdownMode = false;
-static VisualizerMode currentMode = MODE_BIOLUMINESCENCE;
+static VisualizerMode currentMode = MODE_BLOCKS;
 static bool autoCycleEnabled = false;
 static uint8_t currentBrightness = 102; // 40% (102/255)
 static bool modeUseHue[MODE_COUNT] = {false};
@@ -385,6 +385,9 @@ void update() {
             case MODE_TESLA_COIL:
                 drawTeslaCoil();
                 break;
+            case MODE_HEDGEHOG:
+                drawHedgehog();
+                break;
             default:
                 FastLED.clear();
                 break;
@@ -557,6 +560,7 @@ const char* getModeName(VisualizerMode mode) {
         case MODE_DIAGNOSTIC_HEART:   return "Beating Heart";
         case MODE_BLOCKS:             return "Blocks";
         case MODE_TESLA_COIL:         return "Tesla Coil";
+        case MODE_HEDGEHOG:           return "Hedgehog";
         // case MODE_NOISE:              return "Ambient Noise";
         // case MODE_FIRE_PORTAL:        return "Fire Portal";
         // case MODE_SUBSCRIBE:          return "Subscribe";

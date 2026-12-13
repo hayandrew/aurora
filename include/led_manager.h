@@ -54,6 +54,7 @@ enum VisualizerMode {
     MODE_DIAGNOSTIC_HEART,
     MODE_BLOCKS,
     MODE_TESLA_COIL,
+    MODE_HEDGEHOG,
     // MODE_NOISE,
     // MODE_FIRE_PORTAL,
     // MODE_SUBSCRIBE,

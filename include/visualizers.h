@@ -49,5 +49,6 @@ void drawOnePiece();
 void drawBlocks();
 void drawTeslaCoil();
 void drawCountdown();
+void drawHedgehog();
 
 #endif // VISUALIZERS_H

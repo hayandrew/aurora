@@ -785,40 +785,20 @@
       }
 
       .active-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 7px 16px;
-        border-radius: 999px;
-        font-size: 0.78rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.8px;
-        background: rgba(var(--accent-emerald-rgb), 0.12);
-        border: 1.5px solid rgba(var(--accent-emerald-rgb), 0.42);
-        color: #34d399;
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #34d399;
+        box-shadow:
+          0 0 8px #34d399,
+          0 0 14px rgba(52, 211, 153, 0.6);
         flex-shrink: 0;
       }
 
-      .active-pill::before {
-        content: "";
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #34d399;
-        box-shadow: 0 0 8px #34d399;
-      }
-
       .card-active-pill {
-        padding: 4px 11px;
-        font-size: 0.7rem;
-        gap: 6px;
-        letter-spacing: 0.7px;
-      }
-
-      .card-active-pill::before {
-        width: 6px;
-        height: 6px;
+        width: 9px;
+        height: 9px;
       }
 
       /* Homepage 2x2 Navigation Grid */
@@ -1392,6 +1372,11 @@
         gap: 10px;
       }
 
+      .mode-card-top .mode-name {
+        flex: 1;
+        min-width: 0;
+      }
+
       .mode-icon {
         width: 36px;
         height: 36px;
@@ -1753,18 +1738,112 @@
       .viz-reorder-list {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        margin-top: 12px;
+        gap: 3px;
+        margin: 0;
+        padding: 0;
+      }
+
+      /* Reorder Visualizers Modal */
+      .viz-reorder-modal {
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 22px;
+        background: rgba(15, 20, 34, 0.97);
+        color: var(--text-main);
+        width: min(560px, calc(100% - 28px));
+        max-height: min(84dvh, 720px);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+        overflow: hidden;
+      }
+
+      .viz-reorder-modal[open] {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .viz-reorder-modal::backdrop {
+        background: rgba(3, 7, 18, 0.72);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+      }
+
+      .viz-modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 18px 20px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        flex-shrink: 0;
+      }
+
+      .viz-modal-title-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .viz-modal-title {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--text-main);
+      }
+
+      .viz-modal-subtitle {
+        font-size: 0.82rem;
+        color: var(--text-muted);
+      }
+
+      .viz-modal-close {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-muted);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition:
+          background-color 0.16s ease,
+          color 0.16s ease;
+      }
+
+      .viz-modal-close:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: var(--text-main);
+      }
+
+      .viz-modal-body {
+        padding: 8px 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        flex: 1 1 auto;
+      }
+
+      .viz-modal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 20px 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        flex-shrink: 0;
       }
 
       .viz-reorder-item {
         display: flex;
         align-items: center;
-        gap: 10px;
-        background: rgba(0, 0, 0, 0.28);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        padding: 10px 12px;
+        gap: 6px;
+        background: rgba(0, 0, 0, 0.24);
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        padding: 5px 8px;
+        margin: 0;
         transition:
           border-color 0.15s ease,
           background 0.15s ease,
@@ -1781,47 +1860,22 @@
         background: rgba(6, 182, 212, 0.12);
       }
 
-      .viz-drag-handle {
-        color: var(--text-muted);
-        cursor: grab;
-        padding: 4px 2px;
-        display: inline-flex;
-        align-items: center;
-        user-select: none;
-        font-size: 1rem;
-      }
-
       .viz-reorder-pos {
-        width: 24px;
-        text-align: center;
-        font-size: 0.78rem;
+        width: 20px;
+        text-align: right;
+        font-size: 0.76rem;
         font-weight: 700;
+        font-variant-numeric: tabular-nums;
         color: var(--text-muted);
         flex-shrink: 0;
-      }
-
-      .viz-reorder-icon {
-        width: 26px;
-        height: 26px;
-        border-radius: 7px;
-        background: rgba(139, 92, 246, 0.14);
-        color: #c4b5fd;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-      }
-
-      .viz-reorder-icon svg {
-        width: 15px;
-        height: 15px;
       }
 
       .viz-reorder-name {
         flex: 1;
         min-width: 0;
-        font-size: 0.94rem;
+        font-size: 0.92rem;
         font-weight: 600;
+        line-height: 1.2;
         color: var(--text-main);
         white-space: nowrap;
         overflow: hidden;
@@ -1830,18 +1884,21 @@
 
       .viz-move-btns {
         display: inline-flex;
-        gap: 6px;
+        gap: 3px;
+        margin: 0;
         flex-shrink: 0;
       }
 
       .viz-move-btn {
-        width: 34px;
-        height: 34px;
-        border-radius: 9px;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        margin: 0;
+        border-radius: 7px;
         border: 1px solid rgba(255, 255, 255, 0.12);
         background: rgba(255, 255, 255, 0.06);
         color: var(--text-main);
-        font-size: 0.95rem;
+        font-size: 0.78rem;
         font-weight: 700;
         cursor: pointer;
         display: inline-flex;
@@ -2432,13 +2489,43 @@
         color: #6ee7b7;
       }
 
+      .draw-header-card .draw-header {
+        margin-bottom: 0;
+      }
+
+      .draw-tool-btn.draw-color-btn {
+        width: 44px;
+        height: 44px;
+        padding: 3px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.38);
+        background: rgba(5, 7, 13, 0.72);
+        box-shadow: 0 0 14px rgba(0, 0, 0, 0.45);
+        margin-bottom: 4px;
+      }
+
+      .draw-tool-btn.draw-color-btn:hover {
+        border-color: rgba(255, 255, 255, 0.75);
+        transform: scale(1.06);
+      }
+
+      .draw-color-chip {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: none;
+        box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35);
+        display: block;
+      }
+
       .draw-workspace {
         display: grid;
-        grid-template-columns: 40px minmax(0, 1fr) 104px;
-        column-gap: 10px;
+        grid-template-columns: 48px minmax(0, 1fr) 144px;
+        column-gap: 12px;
         row-gap: 0;
         align-items: stretch;
-        max-width: 530px;
+        width: 100%;
+        max-width: 660px;
         margin: 0 auto;
       }
 
@@ -2453,6 +2540,165 @@
         padding: 10px;
         width: 100%;
         box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.75);
+      }
+
+      .draw-desktop-color-panel {
+        grid-column: 3;
+        grid-row: 2;
+        position: relative;
+        border-radius: 16px;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        box-shadow: var(--card-shadow);
+      }
+
+      .draw-desktop-color-inner {
+        position: absolute;
+        inset: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .draw-desktop-swatch {
+        width: 100%;
+        height: 28px;
+        border-radius: 9px;
+        border: 1.5px solid rgba(255, 255, 255, 0.35);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.25),
+          0 6px 18px rgba(0, 0, 0, 0.38);
+        flex-shrink: 0;
+      }
+
+      .draw-desktop-color-body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .draw-desktop-color-panel .draw-swatches {
+        width: auto;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0;
+      }
+
+      .draw-desktop-color-panel .draw-swatch {
+        width: 22px;
+        height: 22px;
+      }
+
+      .draw-vslider-col {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+
+      .draw-vslider-label {
+        font-size: 0.68rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        line-height: 1;
+        flex-shrink: 0;
+      }
+
+      input[type="range"].draw-vslider {
+        writing-mode: vertical-lr;
+        width: 10px;
+        flex: 0 0 75%;
+        min-height: 0;
+        height: 75%;
+        margin: 0;
+        touch-action: none;
+      }
+
+      input[type="range"].draw-vslider::-moz-range-track {
+        background: transparent;
+        border: 0;
+      }
+
+      input[type="range"].hue-slider.draw-vslider-hue {
+        direction: ltr;
+        background: linear-gradient(
+          to bottom,
+          #ff0000 0%,
+          #ffff00 17%,
+          #00ff00 33%,
+          #00ffff 50%,
+          #0000ff 67%,
+          #ff00ff 83%,
+          #ff0000 100%
+        );
+      }
+
+      input[type="range"].draw-vslider-sat {
+        direction: rtl;
+        background: linear-gradient(
+          to bottom,
+          var(--base-color, #00ffff) 0%,
+          #ffffff 100%
+        );
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+
+      input[type="range"].draw-vslider-sat::-webkit-slider-thumb {
+        width: 18px;
+        height: 18px;
+        background: var(--alpha-color, #00ffff);
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 8px var(--alpha-color, #00ffff);
+      }
+
+      input[type="range"].draw-vslider-sat::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--alpha-color, #00ffff);
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 8px var(--alpha-color, #00ffff);
+        cursor: pointer;
+      }
+
+      input[type="range"].draw-vslider-bright {
+        direction: rtl;
+        background: linear-gradient(
+          to bottom,
+          var(--alpha-color, #00ffff) 0%,
+          #080808 100%
+        );
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+
+      input[type="range"].draw-vslider-bright::-webkit-slider-thumb {
+        width: 18px;
+        height: 18px;
+        background: var(--bright-color, #00ffff);
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 8px var(--bright-color, #00ffff);
+      }
+
+      input[type="range"].draw-vslider-bright::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--bright-color, #00ffff);
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 8px var(--bright-color, #00ffff);
+        cursor: pointer;
       }
 
       .draw-grid {
@@ -2481,49 +2727,50 @@
         box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
       }
 
-      .draw-palette-panel {
-        grid-column: 3;
-        grid-row: 2;
-        position: relative;
-        background: rgba(0, 0, 0, 0.26);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 16px;
+      .draw-color-dialog {
+        margin: auto;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: var(--text-main);
+        max-width: calc(100vw - 32px);
+        width: 340px;
+        overflow: visible;
       }
 
-      .draw-palette-controls {
-        position: absolute;
-        inset: 10px;
+      .draw-color-dialog::backdrop {
+        background: rgba(2, 6, 16, 0.72);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+      }
+
+      .draw-color-dialog-card {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 14px;
+        padding: 18px;
+        border-radius: 20px;
+        background: rgba(15, 21, 36, 0.96);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
       }
 
-      .draw-current-swatch {
+      .draw-modal-swatch {
         width: 100%;
-        height: 22px;
-        border-radius: 8px;
+        height: 76px;
+        border-radius: 14px;
         border: 1.5px solid rgba(255, 255, 255, 0.35);
         box-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.25),
-          0 0 10px rgba(0, 0, 0, 0.35);
-        flex-shrink: 0;
-      }
-
-      .draw-palette-body {
-        flex: 1;
-        min-height: 0;
-        display: flex;
-        align-items: stretch;
-        justify-content: space-between;
-        gap: 8px;
+          0 8px 22px rgba(0, 0, 0, 0.45);
       }
 
       .draw-swatches {
-        height: 100%;
+        width: 100%;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: space-between;
+        gap: 6px;
       }
 
       .draw-swatch {
@@ -2550,22 +2797,26 @@
         box-shadow: 0 0 12px currentColor;
       }
 
-      .draw-hue-vertical-wrap {
-        height: 100%;
+      .draw-modal-slider-group {
         display: flex;
-        align-items: stretch;
-        justify-content: center;
-        padding: 0 4px;
+        flex-direction: column;
+        gap: 6px;
       }
 
-      input[type="range"].hue-slider.draw-hue-vertical {
-        writing-mode: vertical-lr;
-        direction: ltr;
-        width: 10px;
-        height: 100%;
+      .draw-modal-slider-label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      input[type="range"].hue-slider.draw-modal-hue {
+        width: 100%;
+        height: 12px;
         margin: 0;
         background: linear-gradient(
-          to bottom,
+          to right,
           #ff0000 0%,
           #ffff00 17%,
           #00ff00 33%,
@@ -2577,37 +2828,61 @@
         touch-action: none;
       }
 
-      input[type="range"].hue-slider.draw-hue-vertical::-moz-range-track {
-        background: transparent;
-        border: 0;
-      }
-
-      input[type="range"].draw-brightness-vertical {
-        writing-mode: vertical-lr;
-        direction: rtl;
-        width: 10px;
-        height: 100%;
+      input[type="range"].draw-modal-alpha {
+        width: 100%;
+        height: 12px;
         margin: 0;
         background: linear-gradient(
-          to bottom,
-          var(--base-color, #00ffff) 0%,
-          #080808 100%
+          to right,
+          #ffffff 0%,
+          var(--base-color, #00ffff) 100%
         );
         border: 1px solid rgba(255, 255, 255, 0.14);
         touch-action: none;
       }
 
-      input[type="range"].draw-brightness-vertical::-webkit-slider-thumb {
-        width: 18px;
-        height: 18px;
+      input[type="range"].draw-modal-alpha::-webkit-slider-thumb {
+        width: 20px;
+        height: 20px;
+        background: var(--alpha-color, #00ffff);
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 8px var(--alpha-color, #00ffff);
+      }
+
+      input[type="range"].draw-modal-alpha::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--alpha-color, #00ffff);
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 8px var(--alpha-color, #00ffff);
+        cursor: pointer;
+      }
+
+      input[type="range"].draw-modal-brightness {
+        width: 100%;
+        height: 12px;
+        margin: 0;
+        background: linear-gradient(
+          to right,
+          #080808 0%,
+          var(--alpha-color, #00ffff) 100%
+        );
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        touch-action: none;
+      }
+
+      input[type="range"].draw-modal-brightness::-webkit-slider-thumb {
+        width: 20px;
+        height: 20px;
         background: var(--bright-color, #00ffff);
         border: 2px solid #ffffff;
         box-shadow: 0 0 8px var(--bright-color, #00ffff);
       }
 
-      input[type="range"].draw-brightness-vertical::-moz-range-thumb {
-        width: 18px;
-        height: 18px;
+      input[type="range"].draw-modal-brightness::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
         border-radius: 50%;
         background: var(--bright-color, #00ffff);
         border: 2px solid #ffffff;
@@ -2615,9 +2890,32 @@
         cursor: pointer;
       }
 
-      input[type="range"].draw-brightness-vertical::-moz-range-track {
-        background: transparent;
-        border: 0;
+      .draw-color-done-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 44px;
+        border-radius: 12px;
+        background: rgba(16, 185, 129, 0.22);
+        border: 1.5px solid rgba(52, 211, 153, 0.78);
+        color: #6ee7b7;
+        cursor: pointer;
+        box-shadow: 0 0 16px rgba(16, 185, 129, 0.2);
+        transition:
+          background-color 0.15s ease,
+          border-color 0.15s ease,
+          transform 0.12s ease;
+      }
+
+      .draw-color-done-btn:hover {
+        background: rgba(16, 185, 129, 0.34);
+        border-color: #6ee7b7;
+        color: #a7f3d0;
+      }
+
+      .draw-color-done-btn:active {
+        transform: scale(0.98);
       }
 
       footer {
@@ -2777,6 +3075,9 @@
           justify-self: end;
           justify-content: flex-end;
         }
+        #modes-container-viz .mode-card:not(.active) .mode-desc {
+          display: none;
+        }
       }
 
       @media (max-width: 640px) {
@@ -2788,72 +3089,69 @@
           padding: 20px;
         }
         .draw-workspace {
-          grid-template-columns: 34px minmax(0, 1fr) 78px;
-          column-gap: 6px;
-          max-width: 420px;
+          margin-inline: -20px;
+          width: calc(100% + 40px);
+          max-width: none;
+          padding: 0 5px;
+          grid-template-columns: 44px minmax(0, 1fr);
+          column-gap: 4px;
+          row-gap: 0;
         }
         .draw-tools-row {
-          gap: 4px;
+          gap: 6px;
+          padding-left: 0;
         }
         .draw-tool-btn {
-          width: 34px;
-          height: 28px;
-          border-radius: 8px;
+          width: 36px;
+          height: 36px;
+          border-radius: 9px;
+        }
+        .draw-tool-btn.draw-color-btn {
+          width: 40px;
+          height: 40px;
+          padding: 3px;
+          border-radius: 50%;
+          margin-bottom: 2px;
         }
         .draw-tool-btn svg {
-          width: 15px;
-          height: 15px;
+          width: 17px;
+          height: 17px;
         }
         .draw-slots-tabs {
-          padding: 0 6px;
-          gap: 2px;
+          padding: 0 8px;
+          gap: 3px;
         }
         .draw-slot-btn {
-          flex-direction: column;
-          height: 26px;
+          height: 28px;
           margin-top: 3px;
-          padding: 2px 0;
-          font-size: 0.7rem;
-          gap: 2px;
+          padding: 0 2px;
+          font-size: 0.76rem;
+          gap: 3px;
           border-radius: 7px 7px 0 0;
         }
         .draw-slot-btn:hover {
           margin-top: 1px;
-          height: 28px;
+          height: 30px;
         }
         .draw-slot-btn.active {
           margin-top: 0;
-          height: 29px;
+          height: 31px;
         }
         .slot-dot {
-          width: 4px;
-          height: 4px;
+          width: 5px;
+          height: 5px;
         }
         .draw-board {
-          padding: 6px;
-          border-radius: 12px;
+          padding: 5px;
+          margin: 0;
+          border-radius: 10px;
         }
-        .draw-palette-panel {
-          border-radius: 12px;
+        .draw-desktop-color-panel {
+          display: none;
         }
-        .draw-palette-controls {
-          inset: 6px;
-          gap: 6px;
-        }
-        .draw-current-swatch {
-          height: 16px;
-          border-radius: 6px;
-        }
-        .draw-palette-body {
-          gap: 6px;
-        }
-        .draw-swatch {
-          width: 16px;
-          height: 16px;
-        }
-        input[type="range"].hue-slider.draw-hue-vertical,
-        input[type="range"].draw-brightness-vertical {
-          width: 8px;
+        .draw-grid {
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: 5px;
         }
         .setting-row-inline {
           flex-direction: column;
@@ -2959,7 +3257,7 @@
             <span id="info-mode-label" class="mode-pill-cat cat-sound"
               >Sound Reactive</span
             >
-            <span id="info-mode" class="mode-pill-name">Snowfall</span>
+            <span id="info-mode" class="mode-pill-name">Blocks</span>
           </button>
           <button
             type="button"
@@ -3211,7 +3509,13 @@
                 </div>
                 <h2 class="nav-tile-title">Visualizers</h2>
               </div>
-              <span class="active-pill" id="pill-visualizers">Active</span>
+              <span
+                class="active-pill"
+                id="pill-visualizers"
+                role="img"
+                aria-label="Active"
+                title="Active"
+              ></span>
             </div>
             <p class="nav-tile-desc">
               Sound-reactive and ambient LED light animations with per-mode hue
@@ -3259,7 +3563,14 @@
                 </div>
                 <h2 class="nav-tile-title">Clock</h2>
               </div>
-              <span class="active-pill" id="pill-clock" hidden>Active</span>
+              <span
+                class="active-pill"
+                id="pill-clock"
+                role="img"
+                aria-label="Active"
+                title="Active"
+                hidden
+              ></span>
             </div>
             <p class="nav-tile-desc">
               Analog and digital clock faces with 12H/24H format and automatic
@@ -3309,7 +3620,14 @@
                 </div>
                 <h2 class="nav-tile-title">Drawing</h2>
               </div>
-              <span class="active-pill" id="pill-drawing" hidden>Active</span>
+              <span
+                class="active-pill"
+                id="pill-drawing"
+                role="img"
+                aria-label="Active"
+                title="Active"
+                hidden
+              ></span>
             </div>
             <p class="nav-tile-desc">
               Interactive 16&times;16 live LED canvas with 8 auto-saved slots
@@ -3358,7 +3676,14 @@
                 </div>
                 <h2 class="nav-tile-title">Countdown</h2>
               </div>
-              <span class="active-pill" id="pill-countdown" hidden>Active</span>
+              <span
+                class="active-pill"
+                id="pill-countdown"
+                role="img"
+                aria-label="Active"
+                title="Active"
+                hidden
+              ></span>
             </div>
             <p class="nav-tile-desc">
               Stacked minutes &amp; seconds timer with a 10-second red zoom-in
@@ -3483,30 +3808,10 @@
               >
             </div>
           </div>
-          <div class="page-head-actions">
-            <button
-              type="button"
-              class="viz-action-btn"
-              id="viz-order-reset-btn"
-              onclick="resetVisualizerOrder()"
-              hidden
-            >
-              Reset Default
-            </button>
-            <button
-              type="button"
-              class="viz-action-btn"
-              id="viz-reorder-btn"
-              onclick="toggleVizReorderMode()"
-            >
-              Reorder
-            </button>
-          </div>
         </div>
         <div class="modes-grid" id="modes-container-viz">
           <!-- Visualizer cards injected in configured order -->
         </div>
-        <div class="viz-reorder-list" id="viz-reorder-list" hidden></div>
       </section>
 
       <!-- Clock Page (#/clock) -->
@@ -3629,8 +3934,14 @@
       </section>
 
       <!-- Drawing Page (#/drawing) -->
-      <section id="page-drawing" class="page-view card" tabindex="-1" hidden>
-        <div class="draw-header">
+      <section
+        id="page-drawing"
+        class="page-view page-stack"
+        tabindex="-1"
+        hidden
+      >
+        <div class="card draw-header-card">
+          <div class="draw-header">
           <div class="topbar-heading-group">
             <button
               type="button"
@@ -3681,9 +3992,12 @@
           <span
             id="drawing-active-pill"
             class="active-pill card-active-pill"
+            role="img"
+            aria-label="Active"
+            title="Active"
             hidden
-            >Active</span
-          >
+          ></span>
+        </div>
         </div>
 
         <div class="draw-workspace">
@@ -3701,6 +4015,20 @@
             aria-label="Drawing tools"
             aria-orientation="vertical"
           >
+            <button
+              type="button"
+              class="draw-tool-btn draw-color-btn"
+              id="draw-color-btn"
+              aria-label="Choose brush color"
+              title="Brush Color"
+              onclick="openDrawColorModal()"
+            >
+              <span
+                id="draw-hue-swatch"
+                class="draw-color-chip"
+                style="background: rgb(0, 255, 255)"
+              ></span>
+            </button>
             <button
               type="button"
               class="draw-tool-btn active"
@@ -3753,9 +4081,10 @@
             <button
               type="button"
               class="draw-tool-btn"
-              aria-label="Fill All"
-              title="Fill All"
-              onclick="fillDrawing()"
+              id="draw-tool-fill"
+              aria-label="Fill"
+              title="Fill Area"
+              onclick="setDrawTool('fill')"
             >
               <svg
                 aria-hidden="true"
@@ -3890,26 +4219,27 @@
             <div class="draw-grid" id="draw-grid"></div>
           </div>
 
-          <div
-            class="draw-palette-panel"
-            aria-label="Color palette, hue, and brightness"
+          <aside
+            class="draw-desktop-color-panel"
+            aria-label="Brush color, hue, saturation, and brightness"
           >
-            <div class="draw-palette-controls">
+            <div class="draw-desktop-color-inner">
               <div
-                id="draw-hue-swatch"
-                class="draw-current-swatch"
+                id="draw-desktop-swatch"
+                class="draw-desktop-swatch"
                 role="img"
                 aria-label="Selected brush color"
-                title="Selected brush color"
                 style="background: rgb(0, 255, 255)"
               ></div>
-              <div class="draw-palette-body">
-                <div class="draw-swatches" id="draw-swatches"></div>
-                <div class="draw-hue-vertical-wrap">
+
+              <div class="draw-desktop-color-body">
+                <div class="draw-swatches" id="draw-swatches-desk"></div>
+
+                <div class="draw-vslider-col">
                   <input
                     type="range"
-                    id="draw-hue-slider"
-                    class="hue-slider draw-hue-vertical"
+                    id="draw-hue-slider-desk"
+                    class="hue-slider draw-vslider draw-vslider-hue"
                     aria-label="Drawing brush hue"
                     aria-orientation="vertical"
                     min="0"
@@ -3918,28 +4248,166 @@
                     style="--hue-color: rgb(0, 255, 255)"
                     oninput="onDrawHueInput(this.value)"
                   />
+                  <label
+                    for="draw-hue-slider-desk"
+                    class="draw-vslider-label"
+                    title="Hue"
+                    >H</label
+                  >
                 </div>
-                <div class="draw-hue-vertical-wrap">
+
+                <div class="draw-vslider-col">
                   <input
                     type="range"
-                    id="draw-brightness-slider"
-                    class="draw-brightness-vertical"
+                    id="draw-alpha-slider-desk"
+                    class="draw-vslider draw-vslider-sat"
+                    aria-label="Drawing brush saturation"
+                    aria-orientation="vertical"
+                    min="0"
+                    max="100"
+                    value="100"
+                    style="
+                      --base-color: rgb(0, 255, 255);
+                      --alpha-color: rgb(0, 255, 255);
+                    "
+                    oninput="onDrawAlphaInput(this.value)"
+                  />
+                  <label
+                    for="draw-alpha-slider-desk"
+                    class="draw-vslider-label"
+                    title="Saturation"
+                    >S</label
+                  >
+                </div>
+
+                <div class="draw-vslider-col">
+                  <input
+                    type="range"
+                    id="draw-brightness-slider-desk"
+                    class="draw-vslider draw-vslider-bright"
                     aria-label="Drawing brush brightness"
                     aria-orientation="vertical"
                     min="8"
                     max="100"
                     value="100"
                     style="
-                      --base-color: rgb(0, 255, 255);
+                      --alpha-color: rgb(0, 255, 255);
                       --bright-color: rgb(0, 255, 255);
                     "
                     oninput="onDrawBrightnessInput(this.value)"
                   />
+                  <label
+                    for="draw-brightness-slider-desk"
+                    class="draw-vslider-label"
+                    title="Brightness"
+                    >B</label
+                  >
                 </div>
               </div>
             </div>
-          </div>
+          </aside>
         </div>
+
+        <dialog
+          id="draw-color-dialog"
+          class="draw-color-dialog"
+          closedby="any"
+          aria-label="Choose brush color"
+        >
+          <div class="draw-color-dialog-card">
+            <div
+              id="draw-modal-swatch"
+              class="draw-modal-swatch"
+              role="img"
+              aria-label="Selected brush color"
+              style="background: rgb(0, 255, 255)"
+            ></div>
+
+            <div class="draw-swatches" id="draw-swatches"></div>
+
+            <div class="draw-modal-slider-group">
+              <label for="draw-hue-slider" class="draw-modal-slider-label"
+                >Hue</label
+              >
+              <input
+                type="range"
+                id="draw-hue-slider"
+                class="hue-slider draw-modal-hue"
+                aria-label="Drawing brush hue"
+                min="0"
+                max="359"
+                value="180"
+                style="--hue-color: rgb(0, 255, 255)"
+                oninput="onDrawHueInput(this.value)"
+              />
+            </div>
+
+            <div class="draw-modal-slider-group">
+              <label for="draw-alpha-slider" class="draw-modal-slider-label"
+                >Saturation</label
+              >
+              <input
+                type="range"
+                id="draw-alpha-slider"
+                class="draw-modal-alpha"
+                aria-label="Drawing brush saturation"
+                min="0"
+                max="100"
+                value="100"
+                style="
+                  --base-color: rgb(0, 255, 255);
+                  --alpha-color: rgb(0, 255, 255);
+                "
+                oninput="onDrawAlphaInput(this.value)"
+              />
+            </div>
+
+            <div class="draw-modal-slider-group">
+              <label
+                for="draw-brightness-slider"
+                class="draw-modal-slider-label"
+                >Brightness</label
+              >
+              <input
+                type="range"
+                id="draw-brightness-slider"
+                class="draw-modal-brightness"
+                aria-label="Drawing brush brightness"
+                min="8"
+                max="100"
+                value="100"
+                style="
+                  --alpha-color: rgb(0, 255, 255);
+                  --bright-color: rgb(0, 255, 255);
+                "
+                oninput="onDrawBrightnessInput(this.value)"
+              />
+            </div>
+
+            <button
+              type="button"
+              id="draw-color-done-btn"
+              class="draw-color-done-btn"
+              aria-label="Done"
+              title="Done"
+              onclick="closeDrawColorModal()"
+            >
+              <svg
+                aria-hidden="true"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </button>
+          </div>
+        </dialog>
       </section>
 
       <!-- Countdown Page (#/countdown) -->
@@ -3996,9 +4464,11 @@
             <span
               id="countdown-active-pill"
               class="active-pill card-active-pill"
+              role="img"
+              aria-label="Active"
+              title="Active"
               hidden
-              >Active</span
-            >
+            ></span>
           </div>
 
           <div class="countdown-display-box" id="countdown-display-box">
@@ -4297,6 +4767,26 @@
             ></button>
           </div>
 
+          <div class="switch-container" id="viz-reorder-setting-row">
+            <div>
+              <span class="switch-title" id="viz-reorder-label"
+                >Visualizer Order</span
+              >
+              <span class="switch-subtitle"
+                >Customize the display and Auto-Cycle sequence of
+                visualizers</span
+              >
+            </div>
+            <button
+              type="button"
+              class="viz-action-btn"
+              id="viz-reorder-btn"
+              onclick="openVizReorderModal()"
+            >
+              Reorder
+            </button>
+          </div>
+
           <div class="draw-cycle-box disabled" id="draw-cycle-box">
             <div class="draw-cycle-top">
               <div>
@@ -4459,6 +4949,65 @@
         Andy Hay &copy; 2026. All rights reserved. Aurora Wireless Panel.
       </footer>
     </main>
+
+    <dialog
+      id="viz-reorder-modal"
+      class="viz-reorder-modal"
+      aria-labelledby="viz-reorder-modal-title"
+      closedby="any"
+    >
+      <div class="viz-modal-header">
+        <div class="viz-modal-title-wrap">
+          <h2 id="viz-reorder-modal-title" class="viz-modal-title">
+            Reorder Visualizers
+          </h2>
+          <span class="viz-modal-subtitle"
+            >Drag rows or use arrows to change display &amp; Auto-Cycle
+            order</span
+          >
+        </div>
+        <button
+          type="button"
+          class="viz-modal-close"
+          onclick="closeVizReorderModal()"
+          aria-label="Close reorder modal"
+          title="Close"
+        >
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+          >
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="viz-modal-body">
+        <div class="viz-reorder-list" id="viz-reorder-list"></div>
+      </div>
+      <div class="viz-modal-footer">
+        <button
+          type="button"
+          class="viz-action-btn"
+          id="viz-order-reset-btn"
+          onclick="resetVisualizerOrder()"
+        >
+          Reset Default
+        </button>
+        <button
+          type="button"
+          class="viz-action-btn primary"
+          onclick="closeVizReorderModal()"
+        >
+          Done
+        </button>
+      </div>
+    </dialog>
 
     <script>
       document.addEventListener("gesturestart", (e) => e.preventDefault());
@@ -4650,6 +5199,10 @@
           icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/></svg>',
           desc: "Crackling high-voltage Tesla coil arcs pulsing and branching to the beat.",
         },
+        {
+          icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5-6h6l4 4-3 3h-5"/><circle cx="15" cy="9" r="1" fill="currentColor"/><path d="M5 17c3 2 11 2 14-1"/></svg>',
+          desc: "4-frame retro hedgehog peel-out run cycle that accelerates into a super-sprint with sound.",
+        },
       ];
 
       // 24 common world timezones with DST-aware POSIX TZ strings
@@ -4823,7 +5376,7 @@
       let vizOrderSaveTimer = null;
       let dragVizPos = -1;
       let clockModeSet = new Set([9, 13, 17, 18, 19, 20]); // Updated dynamically from /api/status?full=1
-      let activeMode = 16; // Snowfall default
+      let activeMode = 34; // Blocks default
       let isAnimatedMode = false; // Global Mute Mic state (independent from Drawing)
       let isDrawingMode = false; // Independent from Animated Mode
       let isCountdownMode = false; // Independent Countdown timer mode
@@ -4859,7 +5412,7 @@
         return clockModeSet.has(idx);
       }
 
-      // Displayed order: uses panel's saved vizOrder (with Snowfall-first fallback),
+      // Displayed order: uses panel's saved vizOrder (with Blocks-first fallback),
       // clock faces in forward enum order (Digital, Analog, Orbit, Ambient, Binary, Border)
       function getDisplayedVisualizerIndices() {
         const list = [];
@@ -4876,10 +5429,10 @@
             list.push(idx);
           }
         }
-        const snowIdx = modesList.indexOf("Snowfall");
-        if (snowIdx >= 0 && !isClockIdx(snowIdx) && !seen.has(snowIdx)) {
-          seen.add(snowIdx);
-          list.push(snowIdx);
+        const blocksIdx = modesList.indexOf("Blocks");
+        if (blocksIdx >= 0 && !isClockIdx(blocksIdx) && !seen.has(blocksIdx)) {
+          seen.add(blocksIdx);
+          list.push(blocksIdx);
         }
         for (let i = modesList.length - 1; i >= 0; i--) {
           if (!isClockIdx(i) && !seen.has(i)) {
@@ -4899,36 +5452,53 @@
         return true;
       }
 
-      function toggleVizReorderMode() {
-        isReorderingViz = !isReorderingViz;
-        const grid = document.getElementById("modes-container-viz");
-        const list = document.getElementById("viz-reorder-list");
-        const btn = document.getElementById("viz-reorder-btn");
-        const resetBtn = document.getElementById("viz-order-reset-btn");
-
-        if (isReorderingViz) {
-          vizOrder = getDisplayedVisualizerIndices();
-          renderVizReorderList();
-          if (grid) grid.hidden = true;
-          if (list) list.hidden = false;
-          if (resetBtn) resetBtn.hidden = false;
-          if (btn) {
-            btn.textContent = "Done";
-            btn.classList.add("primary");
-          }
-        } else {
-          if (grid) grid.hidden = false;
-          if (list) list.hidden = true;
-          if (resetBtn) resetBtn.hidden = true;
-          if (btn) {
-            btn.textContent = "Reorder";
-            btn.classList.remove("primary");
-          }
-          if (modesList.length > 0) {
-            buildModeGrids(modesList, uiCache.modeColors || []);
-            updateActiveModeIndicators();
+      function openVizReorderModal() {
+        const modal = document.getElementById("viz-reorder-modal");
+        if (!modal) return;
+        isReorderingViz = true;
+        vizOrder = getDisplayedVisualizerIndices();
+        renderVizReorderList();
+        if (!modal.open) {
+          if (typeof modal.showModal === "function") {
+            modal.showModal();
+          } else {
+            modal.setAttribute("open", "");
           }
         }
+      }
+
+      function closeVizReorderModal() {
+        const modal = document.getElementById("viz-reorder-modal");
+        if (modal && modal.open) {
+          if (typeof modal.close === "function") {
+            modal.close();
+          } else {
+            modal.removeAttribute("open");
+            onVizReorderModalClosed();
+          }
+        } else {
+          onVizReorderModalClosed();
+        }
+      }
+
+      function onVizReorderModalClosed() {
+        if (!isReorderingViz) return;
+        isReorderingViz = false;
+        if (modesList.length > 0) {
+          buildModeGrids(modesList, uiCache.modeColors || []);
+          updateActiveModeIndicators();
+        }
+      }
+
+      function initVizReorderModal() {
+        const modal = document.getElementById("viz-reorder-modal");
+        if (!modal) return;
+        modal.addEventListener("close", onVizReorderModalClosed);
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) {
+            closeVizReorderModal();
+          }
+        });
       }
 
       function scheduleSaveVizOrder() {
@@ -4989,7 +5559,6 @@
 
         order.forEach((modeIdx, pos) => {
           const name = modesList[modeIdx] || `Mode ${modeIdx}`;
-          const meta = MODE_META[modeIdx] || MODE_META[0];
           const row = document.createElement("div");
           row.className = "viz-reorder-item";
           row.draggable = true;
@@ -5027,12 +5596,11 @@
             }
           });
 
-          const isCurrent = !isDrawingMode && modeIdx === activeMode;
+          const isCurrent =
+            !isDrawingMode && !isCountdownMode && modeIdx === activeMode;
           row.innerHTML = `
-                    <span class="viz-drag-handle" aria-hidden="true">&#9776;</span>
                     <span class="viz-reorder-pos">${pos + 1}</span>
-                    <span class="viz-reorder-icon" aria-hidden="true">${meta.icon}</span>
-                    <span class="viz-reorder-name">${name}${isCurrent ? ' <span style="color:#67e8f9;font-size:0.72rem;font-weight:700;margin-left:6px;">ACTIVE</span>' : ""}</span>
+                    <span class="viz-reorder-name">${name}${isCurrent ? ' <span class="active-pill card-active-pill" role="img" aria-label="Active" title="Active" style="margin-left:5px;vertical-align:middle;"></span>' : ""}</span>
                     <div class="viz-move-btns">
                         <button type="button" class="viz-move-btn" aria-label="Move ${name} up" ${pos === 0 ? "disabled" : ""}>&#9650;</button>
                         <button type="button" class="viz-move-btn" aria-label="Move ${name} down" ${pos === order.length - 1 ? "disabled" : ""}>&#9660;</button>
@@ -5318,7 +5886,7 @@
             modeValEl.innerText = `Slot ${activeDrawSlot + 1}`;
           } else {
             modeValEl.innerText =
-              uiCache.modeName || modesList[activeMode] || "Snowfall";
+              uiCache.modeName || modesList[activeMode] || "Blocks";
           }
         }
 
@@ -5399,7 +5967,8 @@
         updateHeaderNavMenu(targetPage);
         updateDocumentTitle();
 
-        if (targetPage === "drawing" && !drawLoaded) {
+        if (targetPage === "drawing") {
+          setDrawingMode(true);
           loadDrawingCanvas();
         }
 
@@ -6148,7 +6717,8 @@
         const card = document.createElement("div");
         card.id = `mode-card-${idx}`;
         card.dataset.modeIdx = String(idx);
-        const isCardActive = !isDrawingMode && idx === activeMode;
+        const isCardActive =
+          !isDrawingMode && !isCountdownMode && idx === activeMode;
         card.className = `mode-card ${isClock ? "clock-card" : ""} ${isCardActive ? "active" : ""}`;
         card.setAttribute("role", "button");
         card.setAttribute("tabindex", "0");
@@ -6177,15 +6747,37 @@
         const [r, g, b] = hueToRgb(hue);
         const css = `rgb(${r}, ${g}, ${b})`;
 
-        card.innerHTML = `
+        card.innerHTML = isClock
+          ? `
                 <div class="mode-card-top">
                     <div class="mode-icon">${meta.icon}</div>
-                    <span class="active-pill card-active-pill"${isCardActive ? "" : " hidden"}>Active</span>
+                    <span class="active-pill card-active-pill" role="img" aria-label="Active" title="Active"${isCardActive ? "" : " hidden"}></span>
                 </div>
                 <div>
                     <div class="mode-name">${modeName}</div>
                     <div class="mode-desc">${meta.desc}</div>
                 </div>
+                <div class="mode-color-controls" onclick="event.stopPropagation()">
+                    <div class="mode-color-row">
+                        <span class="color-mode-label ${useHue ? "hue-active" : ""}" id="color-label-${idx}">Change Hue</span>
+                        <button type="button" role="switch" aria-checked="${useHue ? "true" : "false"}" aria-label="Change hue for ${modeName}" id="use-hue-${idx}" class="toggle-switch-btn toggle-sm" onclick="toggleUseHue(${idx})"></button>
+                    </div>
+                    <div class="hue-slider-wrap ${useHue ? "visible" : ""}" id="hue-wrap-${idx}">
+                        <input type="range" class="hue-slider" id="hue-slider-${idx}" aria-label="${modeName} hue" min="0" max="359" value="${hue}" style="--hue-color: ${css}" oninput="onHueInput(${idx}, this.value)" onchange="onHueChange(${idx}, this.value)">
+                        <div class="hue-rgb-readout">
+                            <span class="hue-swatch" id="hue-swatch-${idx}" style="background: ${css}"></span>
+                            <span id="hue-rgb-${idx}">RGB(${r}, ${g}, ${b})</span>
+                        </div>
+                    </div>
+                </div>
+            `
+          : `
+                <div class="mode-card-top">
+                    <div class="mode-icon">${meta.icon}</div>
+                    <div class="mode-name">${modeName}</div>
+                    <span class="active-pill card-active-pill" role="img" aria-label="Active" title="Active"${isCardActive ? "" : " hidden"}></span>
+                </div>
+                <div class="mode-desc">${meta.desc}</div>
                 <div class="mode-color-controls" onclick="event.stopPropagation()">
                     <div class="mode-color-row">
                         <span class="color-mode-label ${useHue ? "hue-active" : ""}" id="color-label-${idx}">Change Hue</span>
@@ -7099,6 +7691,7 @@
       let lastDrawSpeedInteraction = 0;
       let isDraggingDrawSpeed = false;
       let drawBaseRgb = [0, 255, 255];
+      let drawAlpha = 100;
       let drawBrightness = 100;
       let drawColor = "#00ffff";
       let drawTool = "draw";
@@ -7167,30 +7760,50 @@
 
       function updateDrawColorVisuals(baseR, baseG, baseB, hueDeg) {
         drawBaseRgb = [baseR, baseG, baseB];
+        const sat = drawAlpha / 100;
+        const satR = Math.round(255 + (baseR - 255) * sat);
+        const satG = Math.round(255 + (baseG - 255) * sat);
+        const satB = Math.round(255 + (baseB - 255) * sat);
         const scale = drawBrightness / 100;
-        const r = Math.round(baseR * scale);
-        const g = Math.round(baseG * scale);
-        const b = Math.round(baseB * scale);
+        const r = Math.round(satR * scale);
+        const g = Math.round(satG * scale);
+        const b = Math.round(satB * scale);
         const baseCss = `rgb(${baseR}, ${baseG}, ${baseB})`;
+        const alphaCss = `rgb(${satR}, ${satG}, ${satB})`;
         const css = `rgb(${r}, ${g}, ${b})`;
         drawColor = `#${rgbToHex6(r, g, b)}`;
-        const slider = document.getElementById("draw-hue-slider");
-        const brightSlider = document.getElementById("draw-brightness-slider");
-        const swatch = document.getElementById("draw-hue-swatch");
+        ["draw-hue-slider", "draw-hue-slider-desk"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (hueDeg !== null && hueDeg !== undefined) el.value = hueDeg;
+          el.style.setProperty("--hue-color", baseCss);
+        });
+        ["draw-alpha-slider", "draw-alpha-slider-desk"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.value = drawAlpha;
+          el.style.setProperty("--base-color", baseCss);
+          el.style.setProperty("--alpha-color", alphaCss);
+        });
+        ["draw-brightness-slider", "draw-brightness-slider-desk"].forEach(
+          (id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.value = drawBrightness;
+            el.style.setProperty("--alpha-color", alphaCss);
+            el.style.setProperty("--bright-color", css);
+          },
+        );
+        ["draw-hue-swatch", "draw-modal-swatch", "draw-desktop-swatch"].forEach(
+          (id) => {
+            const el = document.getElementById(id);
+            if (el) el.style.background = css;
+          },
+        );
         const readout = document.getElementById("draw-hue-rgb");
-        if (slider) {
-          if (hueDeg !== null && hueDeg !== undefined) slider.value = hueDeg;
-          slider.style.setProperty("--hue-color", baseCss);
-        }
-        if (brightSlider) {
-          brightSlider.value = drawBrightness;
-          brightSlider.style.setProperty("--base-color", baseCss);
-          brightSlider.style.setProperty("--bright-color", css);
-        }
-        if (swatch) swatch.style.background = css;
         if (readout) readout.innerText = `RGB(${r}, ${g}, ${b})`;
-        document.querySelectorAll(".draw-swatch").forEach((sw, i) => {
-          sw.classList.toggle("active", DRAW_SWATCHES[i].hex === drawColor);
+        document.querySelectorAll(".draw-swatch").forEach((sw) => {
+          sw.classList.toggle("active", sw.dataset.hex === drawColor);
         });
       }
 
@@ -7198,7 +7811,19 @@
         const deg = parseInt(val, 10) || 0;
         const [r, g, b] = hueToRgb(deg);
         updateDrawColorVisuals(r, g, b, deg);
-        setDrawTool("draw");
+        if (drawTool === "erase") setDrawTool("draw");
+      }
+
+      function onDrawAlphaInput(val) {
+        const parsed = parseInt(val, 10);
+        drawAlpha = Math.max(0, Math.min(100, Number.isNaN(parsed) ? 100 : parsed));
+        updateDrawColorVisuals(
+          drawBaseRgb[0],
+          drawBaseRgb[1],
+          drawBaseRgb[2],
+          null,
+        );
+        if (drawTool === "erase") setDrawTool("draw");
       }
 
       function onDrawBrightnessInput(val) {
@@ -7209,7 +7834,7 @@
           drawBaseRgb[2],
           null,
         );
-        setDrawTool("draw");
+        if (drawTool === "erase") setDrawTool("draw");
       }
 
       function renderDrawCell(x, y, hex6) {
@@ -7366,7 +7991,24 @@
         });
       }
 
+      function openDrawColorModal() {
+        const dlg = document.getElementById("draw-color-dialog");
+        if (!dlg) return;
+        if (!dlg.open) dlg.showModal();
+      }
+
+      function closeDrawColorModal() {
+        const dlg = document.getElementById("draw-color-dialog");
+        if (dlg && dlg.open) dlg.close();
+      }
+
       function initDrawingUI() {
+        const colorDlg = document.getElementById("draw-color-dialog");
+        if (colorDlg) {
+          colorDlg.addEventListener("click", (e) => {
+            if (e.target === colorDlg) closeDrawColorModal();
+          });
+        }
         const slotsWrap = document.getElementById("draw-slots");
         slotsWrap.innerHTML = "";
         for (let i = 0; i < 8; i++) {
@@ -7392,27 +8034,37 @@
           slotsWrap.appendChild(btn);
         }
 
-        const swWrap = document.getElementById("draw-swatches");
-        swWrap.innerHTML = "";
-        DRAW_SWATCHES.forEach((s) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "draw-swatch";
-          btn.style.background = s.hex;
-          btn.style.color = s.hex;
-          btn.setAttribute("aria-label", `${s.label} color`);
-          btn.title = s.label;
-          btn.onclick = () => {
-            drawBrightness = 100;
-            if (s.hue !== null) {
-              onDrawHueInput(s.hue);
-            } else {
-              const [r, g, b] = hexToRgbTuple(s.hex);
-              updateDrawColorVisuals(r, g, b, null);
-              setDrawTool("draw");
-            }
-          };
-          swWrap.appendChild(btn);
+        ["draw-swatches", "draw-swatches-desk"].forEach((swId) => {
+          const swWrap = document.getElementById(swId);
+          if (!swWrap) return;
+          swWrap.innerHTML = "";
+          DRAW_SWATCHES.forEach((s) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "draw-swatch";
+            btn.dataset.hex = s.hex;
+            btn.style.background = s.hex;
+            btn.style.color = s.hex;
+            btn.setAttribute("aria-label", `${s.label} color`);
+            btn.title = s.label;
+            btn.onclick = () => {
+              drawBrightness = 100;
+              if (s.hue !== null) {
+                drawAlpha = 100;
+                onDrawHueInput(s.hue);
+              } else {
+                drawAlpha = 0;
+                updateDrawColorVisuals(
+                  drawBaseRgb[0],
+                  drawBaseRgb[1],
+                  drawBaseRgb[2],
+                  null,
+                );
+                if (drawTool === "erase") setDrawTool("draw");
+              }
+            };
+            swWrap.appendChild(btn);
+          });
         });
         onDrawHueInput(180);
 
@@ -7464,20 +8116,20 @@
           if (!pos) return;
           e.preventDefault();
           ensureDrawingModeActive();
-          try {
-            grid.setPointerCapture(e.pointerId);
-          } catch (_) {}
-          drawPointerDown = true;
           if (drawAutoSaveTimer) {
             clearTimeout(drawAutoSaveTimer);
             drawAutoSaveTimer = null;
           }
           const activeHex = drawColor.replace("#", "");
-          const idx = pos.y * 16 + pos.x;
-          drawStrokeHex =
-            drawTool === "erase" || drawPixels[idx] === activeHex
-              ? "000000"
-              : activeHex;
+          if (drawTool === "fill") {
+            floodFillAt(pos.x, pos.y, activeHex);
+            return;
+          }
+          try {
+            grid.setPointerCapture(e.pointerId);
+          } catch (_) {}
+          drawPointerDown = true;
+          drawStrokeHex = drawTool === "erase" ? "000000" : activeHex;
           drawLastX = pos.x;
           drawLastY = pos.y;
           paintDrawCellHex(pos.x, pos.y, drawStrokeHex);
@@ -7522,6 +8174,106 @@
         document
           .getElementById("draw-tool-erase")
           .classList.toggle("active", tool === "erase");
+        const fillBtn = document.getElementById("draw-tool-fill");
+        if (fillBtn) fillBtn.classList.toggle("active", tool === "fill");
+      }
+
+      async function floodFillAt(startX, startY, fillHex) {
+        if (!fillHex || fillHex === "000000") return;
+        const nextHex = fillHex.toLowerCase();
+        const startIdx = startY * 16 + startX;
+        const targetHex = (drawPixels[startIdx] || "000000").toLowerCase();
+        if (targetHex === nextHex) return;
+
+        const visited = new Uint8Array(256);
+        const stack = [[startX, startY]];
+        visited[startIdx] = 1;
+        let filledAny = false;
+
+        while (stack.length > 0) {
+          const [cx, cy] = stack.pop();
+          const idx = cy * 16 + cx;
+          if ((drawPixels[idx] || "000000").toLowerCase() !== targetHex) {
+            continue;
+          }
+
+          drawPixels[idx] = nextHex;
+          filledAny = true;
+          renderDrawCell(cx, cy, nextHex);
+
+          if (
+            cx > 0 &&
+            !visited[idx - 1] &&
+            (drawPixels[idx - 1] || "000000").toLowerCase() === targetHex
+          ) {
+            visited[idx - 1] = 1;
+            stack.push([cx - 1, cy]);
+          }
+          if (
+            cx < 15 &&
+            !visited[idx + 1] &&
+            (drawPixels[idx + 1] || "000000").toLowerCase() === targetHex
+          ) {
+            visited[idx + 1] = 1;
+            stack.push([cx + 1, cy]);
+          }
+          if (
+            cy > 0 &&
+            !visited[idx - 16] &&
+            (drawPixels[idx - 16] || "000000").toLowerCase() === targetHex
+          ) {
+            visited[idx - 16] = 1;
+            stack.push([cx, cy - 1]);
+          }
+          if (
+            cy < 15 &&
+            !visited[idx + 16] &&
+            (drawPixels[idx + 16] || "000000").toLowerCase() === targetHex
+          ) {
+            visited[idx + 16] = 1;
+            stack.push([cx, cy + 1]);
+          }
+        }
+
+        if (!filledAny) return;
+
+        if (drawAutoSaveTimer) {
+          clearTimeout(drawAutoSaveTimer);
+          drawAutoSaveTimer = null;
+        }
+        drawDirty = false;
+        drawPending.clear();
+        syncLocalDrawingMask();
+        setDrawAutoSaveHint("Saving...");
+
+        let sparseHex = "";
+        for (let i = 0; i < 256; i++) {
+          const hex6 = (drawPixels[i] || "000000").toLowerCase();
+          if (hex6 !== "000000") {
+            sparseHex += i.toString(16).padStart(2, "0") + hex6;
+          }
+        }
+
+        await runCommand(async () => {
+          try {
+            await fetchWithTimeout(
+              "/api/drawing/load",
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  slot: activeDrawSlot,
+                  p: sparseHex,
+                  save: true,
+                }),
+              },
+              4000,
+            );
+            setDrawAutoSaveHint("Auto-saved");
+          } catch (e) {
+            console.error("Failed to flood-fill drawing:", e);
+          }
+        });
       }
 
       function paintDrawCellHex(x, y, targetHex) {
@@ -7613,7 +8365,7 @@
             for (let off = 0; off + 8 <= p.length; off += 8) {
               const idx = parseInt(p.slice(off, off + 2), 16);
               if (idx >= 0 && idx < 256) {
-                nextPixels[idx] = p.slice(off + 2, off + 8);
+                nextPixels[idx] = p.slice(off + 2, off + 8).toLowerCase();
               }
             }
             for (let y = 0; y < 16; y++) {
@@ -7631,7 +8383,7 @@
             for (let y = 0; y < 16; y++) {
               for (let x = 0; x < 16; x++) {
                 const idx = y * 16 + x;
-                const hex6 = data.pixels.slice(idx * 6, idx * 6 + 6);
+                const hex6 = data.pixels.slice(idx * 6, idx * 6 + 6).toLowerCase();
                 if (!drawLoaded || drawPixels[idx] !== hex6) {
                   drawPixels[idx] = hex6;
                   renderDrawCell(x, y, hex6);
@@ -8000,6 +8752,7 @@
 
       // --- Bootstrap ---
       initHeaderNavMenu();
+      initVizReorderModal();
       initScrollHeader();
       initClockFormatRadiogroup();
       initTimezoneSelect();
