@@ -37,11 +37,28 @@ struct HeroJelly {
 static constexpr int NUM_JELLIES = 4;
 static Jellyfish jellies[NUM_JELLIES];
 static HeroJelly hero = {false, 0, 0, 0, 0, 0, 0, 1.3f, 0};
-static float heroCooldown = 5.5f; // First foreground fly-by arrives soon after entering mode
+static float heroCooldown = 4.0f; // First close-up swim-by arrives soon after entering mode
 static float trailLum[MATRIX_HEIGHT][MATRIX_WIDTH];
 static float trailTint[MATRIX_HEIGHT][MATRIX_WIDTH];
+static float sinLUT[256];
 static bool initialized = false;
 static float smoothEnergy = 0.0f;
+
+static inline float fastSin(float rad) {
+    return sinLUT[(int)(rad * 40.7436654f + 65536.0f) & 255];
+}
+
+static inline float fastCos(float rad) {
+    return sinLUT[((int)(rad * 40.7436654f + 65536.0f) + 64) & 255];
+}
+
+// Fast rational approximation of exp(-x) for x >= 0 (zero expf/powf)
+static inline float fastExpNeg(float x) {
+    if (x <= 0.0f) return 1.0f;
+    if (x > 8.0f) return 0.0f;
+    float x2 = x * x;
+    return 1.0f / (1.0f + x + 0.5f * x2 + 0.1667f * x2 * x);
+}
 
 static void spawnJelly(Jellyfish& j, int idx, bool randomY) {
     float laneW = (float)MATRIX_WIDTH / (float)NUM_JELLIES;
@@ -77,6 +94,9 @@ static void spawnHeroJelly() {
 }
 
 static void initAbyss() {
+    for (int i = 0; i < 256; i++) {
+        sinLUT[i] = sinf((float)i * 0.0245436926f);
+    }
     for (int y = 0; y < MATRIX_HEIGHT; y++) {
         for (int x = 0; x < MATRIX_WIDTH; x++) {
             trailLum[y][x] = 0.0f;
@@ -87,7 +107,7 @@ static void initAbyss() {
         spawnJelly(jellies[i], i, true);
     }
     hero.active = false;
-    heroCooldown = 5.5f;
+    heroCooldown = 4.0f;
     initialized = true;
 }
 
@@ -137,7 +157,7 @@ static void depositGlow(float fx, float fy, float lum, float tint) {
             if (gx < 0 || gx >= MATRIX_WIDTH) continue;
             float dx = (float)gx - fx;
             float dy = (float)gy - fy;
-            float w = expf(-(dx * dx + dy * dy) * 2.4f) * lum;
+            float w = fastExpNeg((dx * dx + dy * dy) * 2.4f) * lum;
             if (w > 0.008f) {
                 float prev = trailLum[gy][gx];
                 float next = min(1.25f, prev + w);
@@ -196,11 +216,13 @@ void drawTheAbyss() {
         j.driftPhase += dt * (animated ? 0.85f : (0.55f + smoothEnergy * 1.4f));
         if (j.driftPhase > 6.2831853f) j.driftPhase -= 6.2831853f;
 
-        // Rhythmic contraction wave: quick propulsive squeeze -> graceful glide
+        // Rhythmic swim wave: slow down while flattening wide (contract -> 1),
+        // then surge faster as the bell elongates (elongate -> 1)
         float contract = 0.5f + 0.5f * sinf(j.pulsePhase);
-        float thrust = powf(contract, 2.2f);
+        float elongate = 1.0f - contract;
+        float thrust = elongate * elongate;
 
-        j.y += j.baseVy * (0.45f + thrust * 1.45f) * riseScale * dt;
+        j.y += j.baseVy * (0.22f + thrust * 1.95f) * riseScale * dt;
         j.x += sinf(j.driftPhase) * j.driftAmp * dt;
         j.x = constrain(j.x, 1.4f, (float)MATRIX_WIDTH - 2.4f);
 
@@ -213,7 +235,7 @@ void drawTheAbyss() {
         // Deposit 3 delicate swaying tentacle emitters just below the contracting bell rim
         float tentacleLum = (0.36f + thrust * 0.34f) * (animated ? 1.0f : (0.75f + smoothEnergy * 1.15f)) * dt * 6.5f;
         for (int t = -1; t <= 1; t++) {
-            float sway = sinf(j.pulsePhase * 1.2f + (float)t * 1.3f) * 0.38f;
+            float sway = sinf(j.pulsePhase + (float)t * 1.3f) * 0.38f;
             float tx = j.x + (float)t * 0.72f * j.scale + sway;
             float ty = j.y - 1.15f * j.scale;
             float tTint = constrain(j.colorBias * 0.7f + 0.15f + (float)(t + 1) * 0.12f, 0.0f, 1.0f);
@@ -234,9 +256,9 @@ void drawTheAbyss() {
         const Jellyfish& j = jellies[i];
         float contract = 0.5f + 0.5f * sinf(j.pulsePhase);
 
-        // Bell expands wider on relaxation, narrows & elongates vertically on contraction
-        float rx = (1.65f - 0.52f * contract) * j.scale;
-        float ry = (0.95f + 0.52f * contract) * j.scale;
+        // Bell flattens wider & sleeker on compression, then billows back into a taller dome
+        float rx = (1.22f + 0.78f * contract) * j.scale;
+        float ry = (1.38f - 0.72f * contract) * j.scale;
         float bellGlow = 0.62f + 0.38f * contract + smoothEnergy * 0.20f;
 
         int minX = max(0, (int)floorf(j.x - rx - 1.2f));
@@ -254,12 +276,12 @@ void drawTheAbyss() {
                 float d2 = normX * normX + normY * normY;
                 if (d2 > 1.85f) continue;
 
-                float shape = expf(-d2 * 1.75f);
+                float shape = fastExpNeg(d2 * 1.75f);
                 float lum = constrain(shape * bellGlow, 0.0f, 1.0f);
                 if (lum < 0.03f) continue;
 
                 // Soft pink glowing inner core, violet body, electric-blue pulsing rim
-                float coreMix = expf(-d2 * 3.8f);
+                float coreMix = fastExpNeg(d2 * 3.8f);
                 float tint = constrain(0.15f + j.colorBias * 0.35f + coreMix * 0.55f, 0.0f, 1.0f);
                 CRGB bellCol = sampleAbyssColor(tint, lum, fullColor, customHue);
                 leds[getLEDIndex((uint8_t)px, (uint8_t)py)] += bellCol;
@@ -280,29 +302,40 @@ void drawTheAbyss() {
         if (hero.pulsePhase > 6.2831853f) hero.pulsePhase -= 6.2831853f;
 
         float contract = 0.5f + 0.5f * sinf(hero.pulsePhase);
-        float thrust = powf(contract, 2.1f);
-        float speedMul = (0.48f + thrust * 1.40f) * (1.0f + smoothEnergy * 0.35f);
+        float elongate = 1.0f - contract;
+        float thrust = elongate * elongate;
+        float speedMul = (0.24f + thrust * 1.85f) * (1.0f + smoothEnergy * 0.35f);
 
         hero.x += hero.vx * speedMul * dt;
         hero.y += hero.vy * speedMul * dt;
 
-        // Clear once bell AND long trailing tentacles have drifted past the top edge
-        if (hero.y > (float)MATRIX_HEIGHT + 13.5f ||
-            hero.x < -9.0f || hero.x > (float)MATRIX_WIDTH + 9.0f) {
+        // Clear once close-up bell AND long trailing tentacles have drifted past the top edge
+        if (hero.y > (float)MATRIX_HEIGHT + 15.5f ||
+            hero.x < -10.5f || hero.x > (float)MATRIX_WIDTH + 10.5f) {
             hero.active = false;
-            heroCooldown = 10.0f + ((float)random(0, 800) / 100.0f); // 10s - 18s between fly-bys
+            heroCooldown = 8.0f + ((float)random(0, 600) / 100.0f); // 8s - 14s between close-up swim-bys
         } else {
             // Subtle bioluminescent wake in the trail buffer
             float wakeLum = (0.28f + thrust * 0.25f) * dt * 4.5f;
             depositGlow(hero.x, hero.y - 2.4f, wakeLum, 0.38f + hero.colorShift);
 
-            // Render high-detail foreground jellyfish in rotated local (u, v) frame
+            // Render close-up foreground jellyfish in rotated local (u, v) frame (zero sqrtf/powf/expf/trig per pixel)
             const float cosA = cosf(-hero.angle);
             const float sinA = sinf(-hero.angle);
-            // Large bell: expands wide (~4.8px half-width) then contracts narrower & taller
-            const float rx = 4.75f - 1.15f * contract;
-            const float ry = 2.85f + 1.10f * contract;
-            const float tentacleLen = 10.5f;
+            // Close-up bell: flattens wide (~6.3px half-width, ~2.05px height) on compression,
+            // then billows back into a tall translucent dome (~4.5px half-width, ~3.95px height)
+            const float rx = 4.55f + 1.75f * contract;
+            const float ry = 3.95f - 1.90f * contract;
+            const float invRx = 1.0f / rx;
+            const float invRy = 1.0f / ry;
+            const float invCoreX2 = 1.0f / (rx * rx * 0.26f);
+            const float invCoreY = 1.0f / (ry * 0.42f);
+            const float coreY0 = ry * 0.38f;
+            const float tentacleLen = 12.5f;
+            const float invTentLen = 1.0f / tentacleLen;
+            const float scallopAmp = 0.28f * (1.0f - 0.35f * contract);
+            const float bellBright = 0.76f + 0.24f * contract + smoothEnergy * 0.16f;
+            const float tentBright = 0.78f + 0.22f * contract;
 
             for (uint8_t py = 0; py < MATRIX_HEIGHT; py++) {
                 float dy = (float)py - hero.y;
@@ -320,32 +353,32 @@ void drawTheAbyss() {
                     float fgTint = 0.5f;
 
                     // 1) Translucent detailed dome bell (v >= scalloped bottom rim)
-                    float scallop = -0.35f + 0.28f * cosf(u * 1.45f) * (1.0f - 0.35f * contract);
-                    if (v >= scallop - 0.6f) {
-                        float nx = u / rx;
-                        float ny = max(0.0f, (v - scallop) / ry);
-                        float rNorm = sqrtf(nx * nx + ny * ny);
+                    float scallop = -0.35f + scallopAmp * fastCos(u * 1.45f);
+                    if (v >= scallop - 0.55f) {
+                        float nx = u * invRx;
+                        float ny = max(0.0f, (v - scallop) * invRy);
+                        float r2 = nx * nx + ny * ny;
 
-                        if (rNorm < 1.16f && v >= scallop - 0.55f) {
-                            float domeMask = constrain((1.06f - rNorm) * 4.2f, 0.0f, 1.0f);
+                        if (r2 < 1.34f) {
+                            float domeMask = constrain((1.12f - r2) * 2.4f, 0.0f, 1.0f);
                             float lipMask = constrain((v - scallop + 0.45f) * 2.2f, 0.0f, 1.0f);
                             float bellMask = domeMask * lipMask;
 
                             if (bellMask > 0.02f) {
                                 // Fresnel-like bright glowing outer rim (electric blue / violet)
-                                float rimGlow = expf(-powf((rNorm - 0.86f) * 4.2f, 2.0f));
+                                float dr = r2 - 0.76f;
+                                float rimGlow = fastExpNeg(dr * dr * 5.2f);
                                 // Scalloped glowing bell margin along bottom edge
-                                float marginGlow = expf(-powf((v - scallop - 0.25f) * 2.3f, 2.0f)) *
-                                                   constrain(1.1f - rNorm * 0.9f, 0.0f, 1.0f);
+                                float dm = (v - scallop - 0.25f) * 2.3f;
+                                float marginGlow = fastExpNeg(dm * dm) * constrain(1.1f - r2 * 0.85f, 0.0f, 1.0f);
                                 // Soft pink/magenta internal luminous core & radial ribs
-                                float coreDist2 = (u * u) / (rx * rx * 0.26f) +
-                                                  powf((v - ry * 0.38f) / (ry * 0.42f), 2.0f);
-                                float coreOrgan = expf(-coreDist2 * 1.4f);
-                                float ribs = (0.5f + 0.5f * cosf(u * 2.1f)) * 0.24f * (1.0f - rNorm * 0.5f);
+                                float cyDiff = (v - coreY0) * invCoreY;
+                                float coreDist2 = (u * u) * invCoreX2 + cyDiff * cyDiff;
+                                float coreOrgan = fastExpNeg(coreDist2 * 1.4f);
+                                float ribs = (0.5f + 0.5f * fastCos(u * 2.1f)) * 0.24f * max(0.0f, 1.0f - r2 * 0.45f);
 
                                 // Translucent dome body + bright anatomical highlights
-                                float rawLum = (0.28f + ribs + rimGlow * 0.62f + marginGlow * 0.48f + coreOrgan * 0.72f) *
-                                               (0.76f + 0.24f * contract + smoothEnergy * 0.16f);
+                                float rawLum = (0.28f + ribs + rimGlow * 0.62f + marginGlow * 0.48f + coreOrgan * 0.72f) * bellBright;
                                 fgLum = constrain(rawLum, 0.0f, 1.0f);
                                 fgAlpha = constrain(bellMask * (0.58f + fgLum * 0.42f), 0.0f, 0.96f);
 
@@ -360,32 +393,34 @@ void drawTheAbyss() {
                     // 2) Five flowing sinusoidal trailing tentacles below the bell
                     if (v < scallop + 0.4f && v > -tentacleLen) {
                         float tDist = max(0.0f, scallop - v);
-                        float lenFade = powf(constrain(1.0f - (tDist / tentacleLen), 0.0f, 1.0f), 1.35f);
+                        float lf = constrain(1.0f - (tDist * invTentLen), 0.0f, 1.0f);
+                        float lenFade = lf * (0.65f + 0.35f * lf);
+                        float outerLenFade = lenFade * constrain(1.0f - tDist * (1.0f / 7.5f), 0.0f, 1.0f);
+                        float waveAmp = 0.35f + tDist * 0.13f;
+                        // Integer harmonic (2.0x) matches 2*PI pulsePhase wrap with zero phase jump
+                        float baseWaveArg = tDist * 0.78f - hero.pulsePhase * 2.0f;
                         float tentBest = 0.0f;
                         float tentTint = 0.5f;
 
                         // 5 strands: inner 3 thicker oral arms, outer 2 delicate marginal threads
                         for (int s = -2; s <= 2; s++) {
                             float anchorU = (float)s * (rx * 0.34f);
-                            float waveAmp = (0.35f + tDist * 0.13f);
-                            float wave = sinf(tDist * 0.78f - hero.pulsePhase * 1.6f + (float)s * 1.25f) * waveAmp;
-                            float strandU = anchorU + wave;
-                            float dU = fabsf(u - strandU);
+                            float wave = fastSin(baseWaveArg + (float)s * 1.25f) * waveAmp;
+                            float dU = u - (anchorU + wave);
                             bool isOralArm = (s >= -1 && s <= 1);
                             float thickness = isOralArm ? 1.55f : 2.35f;
-                            float strandLenFade = isOralArm ? lenFade : (lenFade * constrain(1.0f - tDist / 7.5f, 0.0f, 1.0f));
-                            float sVal = expf(-(dU * dU) * thickness) * strandLenFade * (isOralArm ? 0.85f : 0.62f);
+                            float strandFade = isOralArm ? lenFade : outerLenFade;
+                            float sVal = fastExpNeg((dU * dU) * thickness) * strandFade * (isOralArm ? 0.85f : 0.62f);
                             if (sVal > tentBest) {
                                 tentBest = sVal;
-                                // Oral arms glow soft pink/violet; outer threads shimmer electric blue
                                 tentTint = isOralArm
-                                               ? constrain(0.65f + 0.25f * sinf(tDist * 0.5f + hero.pulsePhase), 0.0f, 1.0f)
-                                               : constrain(0.10f + 0.20f * (tDist / tentacleLen), 0.0f, 1.0f);
+                                               ? constrain(0.65f + 0.25f * fastSin(tDist * 0.5f + hero.pulsePhase), 0.0f, 1.0f)
+                                               : constrain(0.10f + 0.20f * (tDist * invTentLen), 0.0f, 1.0f);
                             }
                         }
 
                         if (tentBest > fgLum * 0.85f) {
-                            fgLum = max(fgLum, tentBest * (0.78f + 0.22f * contract));
+                            fgLum = max(fgLum, tentBest * tentBright);
                             fgAlpha = max(fgAlpha, constrain(tentBest * 0.92f, 0.0f, 0.90f));
                             fgTint = tentTint;
                         }

@@ -36,6 +36,7 @@ static const VisualizerMode DEFAULT_VISUALIZER_ORDER[] = {
     MODE_PRIDE_FLAG,
     MODE_DIAGNOSTIC_HEART,
     MODE_BLOCKS,
+    MODE_TESLA_COIL,
 };
 
 static constexpr uint8_t DEFAULT_VISUALIZER_ORDER_COUNT =

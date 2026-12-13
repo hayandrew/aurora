@@ -6,85 +6,12 @@
 #include <math.h>
 
 // One Piece: Antialiased Straw Hat Pirates Jolly Roger over an ocean-blue backdrop,
-// keeping its iconic grinning smile with teeth while periodically zooming in/out,
-// floating gently, and tilting at playful angles.
+// continuously floating, bobbing, tilting, and gently breathing like an emblem on ocean swells.
 // Optimized with zero sqrtf()/sinf() inside the supersampling loop for 60+ FPS on ESP32-C3.
 namespace {
 
 static float animTime = 0.0f;
 static float smoothEnergy = 0.0f;
-
-// Periodic camera zoom + tilt pose state
-static bool camMoving = false;
-static float camTimer = 0.0f;
-static float camDuration = 2.8f;
-static float startScale = 1.0f, targetScale = 1.0f, curScale = 1.0f;
-static float startAngle = 0.0f, targetAngle = 0.0f, curAngle = 0.0f;
-static float startPanX = 0.0f, targetPanX = 0.0f, curPanX = 0.0f;
-static float startPanY = 0.0f, targetPanY = 0.0f, curPanY = 0.0f;
-
-static inline float smoothstep01(float t) {
-    t = constrain(t, 0.0f, 1.0f);
-    return t * t * (3.0f - 2.0f * t);
-}
-
-static void pickNextCameraPose() {
-    startScale = curScale;
-    startAngle = curAngle;
-    startPanX  = curPanX;
-    startPanY  = curPanY;
-
-    // Weight toward closest distance (zone 3) so zoomed-out poses are less frequent:
-    //   0 = far zoomed out (0.38x-0.48x, floating widely across the panel)
-    //   1 = zoomed out (0.56x-0.68x, floating around different parts of the panel)
-    //   2 = medium-wide framing (0.78x-0.90x)
-    //   3 = full hero framing (0.94x-1.06x, primary/most frequent)
-    int curZone = (curScale < 0.52f) ? 0
-                : (curScale < 0.73f) ? 1
-                : (curScale < 0.92f) ? 2 : 3;
-    int r = (int)random(0, 100);
-    int nextZone;
-    if (curZone == 3) {
-        if (r < 40)      nextZone = 3;
-        else if (r < 70) nextZone = 2;
-        else if (r < 90) nextZone = 1;
-        else             nextZone = 0;
-    } else {
-        if (r < 70)      nextZone = 3;
-        else if (r < 85) nextZone = 2;
-        else if (r < 95) nextZone = 1;
-        else             nextZone = 0;
-    }
-
-    if (nextZone == 0) {
-        targetScale = 0.38f + ((float)random(0, 1000) / 1000.0f) * 0.10f;
-        targetPanX = ((float)random(-550, 551)) / 1000.0f;
-        targetPanY = ((float)random(-500, 501)) / 1000.0f;
-    } else if (nextZone == 1) {
-        targetScale = 0.56f + ((float)random(0, 1000) / 1000.0f) * 0.12f;
-        targetPanX = ((float)random(-440, 441)) / 1000.0f;
-        targetPanY = ((float)random(-400, 401)) / 1000.0f;
-    } else if (nextZone == 2) {
-        targetScale = 0.78f + ((float)random(0, 1000) / 1000.0f) * 0.12f;
-        targetPanX = ((float)random(-240, 241)) / 1000.0f;
-        targetPanY = ((float)random(-200, 201)) / 1000.0f;
-    } else {
-        targetScale = 0.94f + ((float)random(0, 1000) / 1000.0f) * 0.12f;
-        targetPanX = ((float)random(-120, 121)) / 1000.0f;
-        targetPanY = ((float)random(-100, 101)) / 1000.0f;
-    }
-
-    float sign = (curAngle >= 0.0f) ? -1.0f : 1.0f;
-    if (random(0, 100) < 25) sign = -sign;
-    float mag = (nextZone == 3)
-                    ? (0.04f + ((float)random(0, 1000) / 1000.0f) * 0.16f)
-                    : (0.12f + ((float)random(0, 1000) / 1000.0f) * 0.24f);
-    targetAngle = sign * mag;
-
-    camMoving = true;
-    camTimer = 0.0f;
-    camDuration = 1.15f + ((float)random(0, 55) / 100.0f);
-}
 
 // Fast squared distance to line segment (zero sqrtf)
 static inline float sdSegmentSq(float px, float py, float ax, float ay, float bx, float by, float invLenSq) {
@@ -263,38 +190,15 @@ void drawOnePiece() {
         smoothEnergy *= (1.0f - min(1.0f, dt * 3.0f));
     }
 
-    animTime += dt * (animated ? 1.0f : (0.55f + smoothEnergy * 1.95f));
+    animTime += dt * (animated ? 1.0f : (0.50f + smoothEnergy * 3.10f));
+    if (animTime > 6283.185f) animTime -= 6283.185f;
 
-    // --- Periodic Camera Zoom & Tilt ---
-    camTimer += dt * (animated ? 1.0f : (0.55f + smoothEnergy * 1.95f));
-    if (camMoving) {
-        float p = smoothstep01(camTimer / camDuration);
-        curScale = startScale + (targetScale - startScale) * p;
-        curAngle = startAngle + (targetAngle - startAngle) * p;
-        curPanX  = startPanX  + (targetPanX  - startPanX)  * p;
-        curPanY  = startPanY  + (targetPanY  - startPanY)  * p;
-        if (camTimer >= camDuration) {
-            curScale = targetScale;
-            curAngle = targetAngle;
-            curPanX  = targetPanX;
-            curPanY  = targetPanY;
-            camMoving = false;
-            camTimer = 0.0f;
-            camDuration = (curScale >= 0.92f)
-                              ? (3.8f + ((float)random(0, 220) / 100.0f))
-                              : (1.6f + ((float)random(0, 100) / 100.0f));
-        }
-    } else if (camTimer >= camDuration) {
-        pickNextCameraPose();
-    }
-
-    // Continuous gentle floating drift + ship-rocking sway
-    float floatAmp = constrain(1.35f - curScale, 0.25f, 0.85f);
-    float floatX = sinf(animTime * 0.82f) * 0.14f * floatAmp;
-    float floatY = sinf(animTime * 1.25f + 0.7f) * 0.11f * floatAmp;
-    float liveAngle = curAngle + sinf(animTime * 0.95f) * 0.045f;
-    float liveScale = curScale * (1.0f + sinf(animTime * 1.15f) * 0.02f + (animated ? 0.0f : (smoothEnergy * 0.22f)));
-    float wavePhase = animTime * (animated ? 1.1f : (0.75f + smoothEnergy * 2.1f));
+    // Continuous, never-stopping ocean-swell floating, rocking tilt, and deeper zoom breathing
+    float liveScale = 0.86f + 0.34f * sinf(animTime * 0.37f) + 0.12f * cosf(animTime * 0.19f + 0.9f);
+    float liveAngle = sinf(animTime * 0.58f) * 0.22f + sinf(animTime * 0.23f + 2.1f) * 0.10f;
+    float panX      = sinf(animTime * 0.52f) * 0.15f + sinf(animTime * 0.21f + 1.3f) * 0.08f;
+    float panY      = sinf(animTime * 0.68f + 0.7f) * 0.14f + cosf(animTime * 0.29f) * 0.06f;
+    float wavePhase = animTime * 1.1f;
 
     const float cx = ((float)MATRIX_WIDTH - 1.0f) * 0.5f;
     const float cy = ((float)MATRIX_HEIGHT - 1.0f) * 0.5f;
@@ -302,8 +206,6 @@ void drawOnePiece() {
     const float invScale = 1.0f / max(0.25f, liveScale);
     const float cosA = cosf(-liveAngle) * invScale;
     const float sinA = sinf(-liveAngle) * invScale;
-    const float panX = curPanX + floatX;
-    const float panY = curPanY + floatY;
     const float stepU = 0.25f * invHalf;
 
     // 2x2 supersampling (zero sqrtf / zero trig inside inner loop -> blazing fast on C3 & S3!)

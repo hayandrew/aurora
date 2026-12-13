@@ -11,9 +11,11 @@
 // and sweeping second hands, plus a glowing center hub and native single-hue HSV support.
 namespace {
 
-static constexpr float CENTER_X = (MATRIX_WIDTH - 1) * 0.5f;  // 7.5
-static constexpr float CENTER_Y = (MATRIX_HEIGHT - 1) * 0.5f; // 7.5
-static constexpr float DIAL_RADIUS = 7.0f;
+static constexpr float CENTER_X = (MATRIX_WIDTH - 1) * 0.5f;  // 7.5 on 16x16, 7.0 on 15x17
+static constexpr float CENTER_Y = (MATRIX_HEIGHT - 1) * 0.5f; // 7.5 on 16x16, 8.0 on 15x17
+static constexpr float MIN_HALF = (CENTER_X < CENTER_Y) ? CENTER_X : CENTER_Y;
+static constexpr float DIAL_SCALE = MIN_HALF / 7.5f;
+static constexpr float DIAL_RADIUS = 7.0f * DIAL_SCALE;
 static constexpr float TWO_PI_F = 6.2831853f;
 
 static float distPointToSegment(float px, float py, float ax, float ay, float bx, float by) {
@@ -55,13 +57,19 @@ static void drawHand(float angleRad, float length, float halfWidth, const CRGB& 
 }
 
 static void drawCenterHub(const CRGB& hubColor) {
-    // On an even 16x16 grid, center is (7.5, 7.5) — render a symmetric 2x2 glowing center pivot
+    // Symmetric center pivot: 2x2 on even dimensions, 1x1 on odd dimensions
     CRGB softHub = hubColor;
     softHub.nscale8(210);
-    leds[getLEDIndex(7, 7)] = blend(leds[getLEDIndex(7, 7)], softHub, 220);
-    leds[getLEDIndex(8, 7)] = blend(leds[getLEDIndex(8, 7)], softHub, 220);
-    leds[getLEDIndex(7, 8)] = blend(leds[getLEDIndex(7, 8)], softHub, 220);
-    leds[getLEDIndex(8, 8)] = blend(leds[getLEDIndex(8, 8)], softHub, 220);
+    const int cx0 = (MATRIX_WIDTH - 1) / 2;
+    const int cx1 = MATRIX_WIDTH / 2;
+    const int cy0 = (MATRIX_HEIGHT - 1) / 2;
+    const int cy1 = MATRIX_HEIGHT / 2;
+    for (int x = cx0; x <= cx1; x++) {
+        for (int y = cy0; y <= cy1; y++) {
+            uint16_t idx = getLEDIndex((uint8_t)x, (uint8_t)y);
+            leds[idx] = blend(leds[idx], softHub, 220);
+        }
+    }
 }
 
 } // namespace
@@ -79,15 +87,24 @@ void drawAnalogClock() {
     CRGB secondColor       = fullColor ? CRGB(255, 55, 45)   : CRGB(CHSV(customHue, 80, 220));
     CRGB hubColor          = fullColor ? CRGB(255, 250, 240) : CRGB(CHSV(customHue, 60, 255));
 
-    // 1. Draw 12 hour markers around the circular dial (12, 3, 6, 9 brighter & symmetrically paired on 16x16)
-    leds[getLEDIndex(7, 15)] = cardinalTickColor;
-    leds[getLEDIndex(8, 15)] = cardinalTickColor;
-    leds[getLEDIndex(7, 0)]  = cardinalTickColor;
-    leds[getLEDIndex(8, 0)]  = cardinalTickColor;
-    leds[getLEDIndex(15, 7)] = cardinalTickColor;
-    leds[getLEDIndex(15, 8)] = cardinalTickColor;
-    leds[getLEDIndex(0, 7)]  = cardinalTickColor;
-    leds[getLEDIndex(0, 8)]  = cardinalTickColor;
+    // 1. Draw 12 hour markers around the circular dial (12, 3, 6, 9 brighter & symmetric)
+    const int cx0 = (MATRIX_WIDTH - 1) / 2;
+    const int cx1 = MATRIX_WIDTH / 2;
+    const int cy0 = (MATRIX_HEIGHT - 1) / 2;
+    const int cy1 = MATRIX_HEIGHT / 2;
+    const int topY   = constrain((int)roundf(CENTER_Y + MIN_HALF), 0, MATRIX_HEIGHT - 1);
+    const int botY   = constrain((int)roundf(CENTER_Y - MIN_HALF), 0, MATRIX_HEIGHT - 1);
+    const int rightX = constrain((int)roundf(CENTER_X + MIN_HALF), 0, MATRIX_WIDTH - 1);
+    const int leftX  = constrain((int)roundf(CENTER_X - MIN_HALF), 0, MATRIX_WIDTH - 1);
+
+    for (int x = cx0; x <= cx1; x++) {
+        leds[getLEDIndex((uint8_t)x, (uint8_t)topY)] = cardinalTickColor;
+        leds[getLEDIndex((uint8_t)x, (uint8_t)botY)] = cardinalTickColor;
+    }
+    for (int y = cy0; y <= cy1; y++) {
+        leds[getLEDIndex((uint8_t)rightX, (uint8_t)y)] = cardinalTickColor;
+        leds[getLEDIndex((uint8_t)leftX,  (uint8_t)y)] = cardinalTickColor;
+    }
 
     for (int h = 0; h < 12; h++) {
         if (h % 3 == 0) continue;
@@ -103,7 +120,7 @@ void drawAnalogClock() {
     // Waiting for NTP sync: show a gently sweeping hand
     if (!TimeManager::getCurrentTime(timeinfo)) {
         float sweepAngle = fmodf((float)millis() * 0.0022f, TWO_PI_F);
-        drawHand(sweepAngle, 6.0f, 0.9f, minuteColor, false);
+        drawHand(sweepAngle, 6.0f * DIAL_SCALE, 0.9f, minuteColor, false);
         drawCenterHub(hubColor);
         return;
     }
@@ -128,9 +145,9 @@ void drawAnalogClock() {
     float hourAngle = (hourVal / 12.0f) * TWO_PI_F;
 
     // 2. Draw hands back-to-front: second hand -> minute hand -> hour hand -> center hub
-    drawHand(secAngle,  6.2f, 0.70f, secondColor, true);
-    drawHand(minAngle,  5.7f, 0.90f, minuteColor, false);
-    drawHand(hourAngle, 4.0f, 1.00f, hourColor,   false);
+    drawHand(secAngle,  6.2f * DIAL_SCALE, 0.70f, secondColor, true);
+    drawHand(minAngle,  5.7f * DIAL_SCALE, 0.90f, minuteColor, false);
+    drawHand(hourAngle, 4.0f * DIAL_SCALE, 1.00f, hourColor,   false);
 
     drawCenterHub(hubColor);
 }

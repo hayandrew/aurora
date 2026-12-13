@@ -47,6 +47,8 @@ static float purseAmt = 0.0f;       // 0.0 = normal width, 1.0 = narrow plump pu
 static float exprAsym = 0.30f;      // Slight asymmetric slant (-1..+1) for personality
 static float glossPhase = 0.0f;
 static float smoothEnergy = 0.0f;
+static bool isCloseupKiss = false;
+static uint8_t posesSinceKiss = 0;
 
 static float smoothstep01(float t) {
     t = constrain(t, 0.0f, 1.0f);
@@ -59,12 +61,25 @@ static void pickNextTarget() {
     startAngle = curAngle;
     startScale = curScale;
 
-    // Alternate between close-up zoom (up to ~1.58x) and further-away zoom (down to ~0.62x)
-    bool zoomIn = (curScale < 1.05f);
-    if (random(0, 100) < 20) zoomIn = !zoomIn;
-    targetScale = zoomIn
-                      ? (1.18f + ((float)random(0, 1000) / 1000.0f) * 0.42f)  // 1.18x .. 1.60x close-up
-                      : (0.62f + ((float)random(0, 1000) / 1000.0f) * 0.40f); // 0.62x .. 1.02x distant
+    // Occasionally zoom right up close to the camera in a random position to blow a kiss
+    bool doCloseupKiss = !isCloseupKiss && (posesSinceKiss >= 4) && (random(0, 100) < 12);
+    isCloseupKiss = doCloseupKiss;
+    if (doCloseupKiss) {
+        posesSinceKiss = 0;
+    } else if (posesSinceKiss < 255) {
+        posesSinceKiss++;
+    }
+
+    if (doCloseupKiss) {
+        targetScale = 1.65f + ((float)random(0, 1000) / 1000.0f) * 0.35f; // 1.65x .. 2.00x close-up kiss
+    } else {
+        // Alternate between close-up zoom (up to ~1.50x) and further-away zoom (down to ~0.62x)
+        bool zoomIn = (curScale < 1.05f);
+        if (random(0, 100) < 20) zoomIn = !zoomIn;
+        targetScale = zoomIn
+                          ? (1.15f + ((float)random(0, 1000) / 1000.0f) * 0.35f)  // 1.15x .. 1.50x
+                          : (0.62f + ((float)random(0, 1000) / 1000.0f) * 0.40f); // 0.62x .. 1.02x distant
+    }
 
     // Allow up to ~1/3 of the lips to playfully extend out of frame at closer zooms
     float marginX = constrain(2.0f + (1.25f - targetScale) * 2.0f, 1.5f, 4.2f);
@@ -104,14 +119,20 @@ static void beginPausePose() {
 
     state = STATE_PAUSE;
     stateTimer = 0.0f;
-    stateDuration = 2.1f + ((float)random(0, 130) / 100.0f); // 2.1s - 3.4s coy pause
+    stateDuration = isCloseupKiss
+                        ? (2.3f + ((float)random(0, 90) / 100.0f))   // 2.3s - 3.2s close-up kiss moment
+                        : (2.1f + ((float)random(0, 130) / 100.0f)); // 2.1s - 3.4s coy pause
 
-    // Pick a different expression from the last pause so smile, purse, and frown all get spotlight
-    LipExpression nextExpr = (LipExpression)random(0, 3);
-    if (nextExpr == poseExpr) {
-        nextExpr = (LipExpression)((poseExpr + 1 + random(0, 2)) % 3);
+    if (isCloseupKiss) {
+        poseExpr = EXPR_PURSE;
+    } else {
+        // Pick a different expression from the last pause so smile, purse, and frown all get spotlight
+        LipExpression nextExpr = (LipExpression)random(0, 3);
+        if (nextExpr == poseExpr) {
+            nextExpr = (LipExpression)((poseExpr + 1 + random(0, 2)) % 3);
+        }
+        poseExpr = nextExpr;
     }
-    poseExpr = nextExpr;
     // Slight expressive asymmetry (one corner lifts or dips a touch more)
     exprAsym = (random(0, 2) == 0 ? 1.0f : -1.0f) * (0.24f + (float)random(0, 24) / 100.0f);
 }
@@ -154,8 +175,8 @@ void drawRockyLips() {
         smoothEnergy *= (1.0f - min(1.0f, dt * 2.5f));
     }
 
-    glossPhase += dt * (animated ? 1.8f : (1.0f + smoothEnergy * 4.8f));
-    stateTimer += dt * (animated ? 1.0f : (0.55f + smoothEnergy * 2.45f));
+    glossPhase += dt * (animated ? 1.8f : (1.2f + smoothEnergy * 3.2f));
+    stateTimer += dt * (animated ? 1.0f : (0.62f + smoothEnergy * 2.25f));
 
     float targetCurve = 0.08f;
     float targetPurse = 0.0f;
@@ -175,9 +196,10 @@ void drawRockyLips() {
             beginPausePose();
         }
     } else {
-        // STATE_PAUSE: hold position & angle with gentle breathing zoom, then perform expression
+        // STATE_PAUSE: hold position & angle with gentle breathing zoom (or playful forward kiss pulse!)
         float frac = constrain(stateTimer / stateDuration, 0.0f, 1.0f);
-        curScale = targetScale * (1.0f + 0.035f * sinf(frac * 3.1415926f));
+        float kissPop = isCloseupKiss ? (0.14f * sinf(frac * 3.1415926f)) : (0.035f * sinf(frac * 3.1415926f));
+        curScale = targetScale * (1.0f + kissPop);
 
         float exprStrength = 0.0f;
         if (frac < 0.22f) {
@@ -206,8 +228,8 @@ void drawRockyLips() {
         }
     }
 
-    // Smooth expression transitions
-    float exprRate = min(1.0f, dt * 6.5f);
+    // Smooth expression transitions (gently faster with sound)
+    float exprRate = min(1.0f, dt * (animated ? 6.5f : (5.5f + smoothEnergy * 6.5f)));
     smileCurveAmt += (targetCurve - smileCurveAmt) * exprRate;
     purseAmt      += (targetPurse - purseAmt)      * exprRate;
 
@@ -223,6 +245,9 @@ void drawRockyLips() {
     const float sinA = sinf(-curAngle);
     const float invScale = 1.0f / max(0.35f, liveScale);
     const float edgeSharpness = 1.55f * liveScale; // Keeps 1px crisp anti-aliased border at all zoom levels
+    const bool fullColor = LEDManager::isActiveFullColor();
+    const CRGB customBase = fullColor ? CRGB::Black : CRGB(CHSV(LEDManager::getActiveHue(), 245, 255));
+    const float glossShift = 0.35f * sinf(glossPhase);
 
     // Pitch-black cinema screen background + analytical anti-aliased glossy red lips
     for (uint8_t y = 0; y < MATRIX_HEIGHT; y++) {
@@ -286,15 +311,22 @@ void drawRockyLips() {
                 creaseDark *= (1.0f - 0.78f * dimple);
             }
 
-            // 3D plump shading: slightly deeper crimson on upper lip & rim, vivid scarlet on lower lip
+            // 3D plump shading: slightly deeper on upper lip & rim, vivid on lower lip
             float lipDepth = constrain(insideOuter * 0.65f, 0.0f, 1.0f);
-            float baseRed = (vRel >= 0.0f) ? (185.0f + 70.0f * lipDepth) : (205.0f + 50.0f * lipDepth);
-            float r = baseRed * creaseDark;
-            float g = (6.0f + 10.0f * lipDepth) * creaseDark;
-            float b = (14.0f + 12.0f * lipDepth) * creaseDark;
+            float r, g, b;
+            if (fullColor) {
+                float baseRed = (vRel >= 0.0f) ? (185.0f + 70.0f * lipDepth) : (205.0f + 50.0f * lipDepth);
+                r = baseRed * creaseDark;
+                g = (6.0f + 10.0f * lipDepth) * creaseDark;
+                b = (14.0f + 12.0f * lipDepth) * creaseDark;
+            } else {
+                float shade = ((vRel >= 0.0f) ? (0.72f + 0.28f * lipDepth) : (0.80f + 0.20f * lipDepth)) * creaseDark;
+                r = (float)customBase.r * shade;
+                g = (float)customBase.g * shade;
+                b = (float)customBase.b * shade;
+            }
 
             // Iconic glossy cinema highlight on the plump lower lip (and faint glint on Cupid's bow)
-            float glossShift = 0.35f * sinf(glossPhase);
             float dxGloss = (u + (0.85f - purseAmt * 0.35f) - glossShift * (1.0f - purseAmt * 0.4f));
             float dyGloss = (vRel + 0.90f + purseAmt * 0.25f);
             float lowerGloss = expf(-(dxGloss * dxGloss * (0.55f + purseAmt * 0.45f) + dyGloss * dyGloss * 2.0f));
@@ -304,9 +336,16 @@ void drawRockyLips() {
             float upperGloss = 0.55f * expf(-(dxBow * dxBow * (0.8f + purseAmt * 0.4f) + dyBow * dyBow * 2.2f));
 
             float gloss = constrain((lowerGloss + upperGloss) * (0.64f + smoothEnergy * 0.26f), 0.0f, 0.84f);
-            r = min(255.0f, r + 95.0f * gloss);
-            g = min(255.0f, g + 115.0f * gloss);
-            b = min(255.0f, b + 125.0f * gloss);
+            if (fullColor) {
+                r = min(255.0f, r + 95.0f * gloss);
+                g = min(255.0f, g + 115.0f * gloss);
+                b = min(255.0f, b + 125.0f * gloss);
+            } else {
+                float spec = 115.0f * gloss;
+                r = min(255.0f, r + spec);
+                g = min(255.0f, g + spec);
+                b = min(255.0f, b + spec);
+            }
 
             leds[getLEDIndex(x, y)] = CRGB(
                 (uint8_t)constrain((int)(r * alphaOuter), 0, 255),

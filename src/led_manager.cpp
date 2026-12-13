@@ -382,6 +382,9 @@ void update() {
             case MODE_BLOCKS:
                 drawBlocks();
                 break;
+            case MODE_TESLA_COIL:
+                drawTeslaCoil();
+                break;
             default:
                 FastLED.clear();
                 break;
@@ -546,13 +549,14 @@ const char* getModeName(VisualizerMode mode) {
         case MODE_PHISH_LOGO:         return "Phish";
         case MODE_GHOST_SMOKE:        return "Ghost Smoke";
         case MODE_EVENT_HORIZON:      return "Event Horizon";
-        case MODE_LIQUID_SPECTRUM:    return "Liquid Spectrum";
+        case MODE_LIQUID_SPECTRUM:    return "Retro Cartoon";
         case MODE_THE_ABYSS:          return "The Abyss";
         case MODE_ROCKY_LIPS:         return "Let There Be Lips";
         case MODE_ONE_PIECE:          return "One Piece";
         case MODE_PRIDE_FLAG:         return "Pride Flag";
         case MODE_DIAGNOSTIC_HEART:   return "Beating Heart";
         case MODE_BLOCKS:             return "Blocks";
+        case MODE_TESLA_COIL:         return "Tesla Coil";
         // case MODE_NOISE:              return "Ambient Noise";
         // case MODE_FIRE_PORTAL:        return "Fire Portal";
         // case MODE_SUBSCRIBE:          return "Subscribe";

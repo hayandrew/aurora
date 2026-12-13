@@ -11,8 +11,9 @@
 // around the 16x16 matrix. Supports Full Color and custom Hue modes.
 namespace {
 
-static constexpr float CENTER_X = (MATRIX_WIDTH - 1) * 0.5f;  // 7.5
-static constexpr float CENTER_Y = (MATRIX_HEIGHT - 1) * 0.5f; // 7.5
+static constexpr float CENTER_X = (MATRIX_WIDTH - 1) * 0.5f;  // 7.5 on 16x16, 7.0 on 15x17
+static constexpr float CENTER_Y = (MATRIX_HEIGHT - 1) * 0.5f; // 7.5 on 16x16, 8.0 on 15x17
+static constexpr float ORBIT_SCALE = ((CENTER_X < CENTER_Y) ? CENTER_X : CENTER_Y) / 7.5f;
 static constexpr float TWO_PI_F = 6.2831853f;
 
 static void drawOrbitRing(float radius, float halfWidth, float progress01,
@@ -124,9 +125,9 @@ void drawOrbitClock() {
     if (!TimeManager::getCurrentTime(timeinfo)) {
         // Graceful concentric syncing orbit while waiting for NTP
         float t = (float)nowMs * 0.00045f;
-        drawOrbitRing(6.8f, 1.05f, fmodf(t * 1.4f, 1.0f), secArc, secTrack, secHead);
-        drawOrbitRing(4.6f, 1.05f, fmodf(t * 0.8f + 0.33f, 1.0f), minArc, minTrack, minHead);
-        drawOrbitRing(2.3f, 1.05f, fmodf(t * 0.4f + 0.66f, 1.0f), hourArc, hourTrack, hourHead);
+        drawOrbitRing(6.8f * ORBIT_SCALE, 1.05f, fmodf(t * 1.4f, 1.0f), secArc, secTrack, secHead);
+        drawOrbitRing(4.6f * ORBIT_SCALE, 1.05f, fmodf(t * 0.8f + 0.33f, 1.0f), minArc, minTrack, minHead);
+        drawOrbitRing(2.3f * ORBIT_SCALE, 1.05f, fmodf(t * 0.4f + 0.66f, 1.0f), hourArc, hourTrack, hourHead);
         return;
     }
 
@@ -147,17 +148,23 @@ void drawOrbitClock() {
                         : ((float)(timeinfo.tm_hour % 12) + minFrac) / 12.0f;
 
     // Draw the 3 concentric rings
-    drawOrbitRing(6.8f, 1.05f, secFrac, secArc,  secTrack,  secHead);
-    drawOrbitRing(4.6f, 1.05f, minFrac, minArc,  minTrack,  minHead);
-    drawOrbitRing(2.3f, 1.05f, hourVal, hourArc, hourTrack, hourHead);
+    drawOrbitRing(6.8f * ORBIT_SCALE, 1.05f, secFrac, secArc,  secTrack,  secHead);
+    drawOrbitRing(4.6f * ORBIT_SCALE, 1.05f, minFrac, minArc,  minTrack,  minHead);
+    drawOrbitRing(2.3f * ORBIT_SCALE, 1.05f, hourVal, hourArc, hourTrack, hourHead);
 
-    // Gentle 1-second breathing center hub (symmetric 2x2 at 7..8, 7..8)
+    // Gentle 1-second breathing center hub (2x2 on even dimensions, 1x1 on odd dimensions)
     float breath = 0.5f - 0.5f * cosf(subSec * TWO_PI_F);
     uint8_t hubScale = (uint8_t)(45 + breath * 115.0f);
     CRGB hub = coreCol;
     hub.nscale8(hubScale);
-    leds[getLEDIndex(7, 7)] = blend(leds[getLEDIndex(7, 7)], hub, 180);
-    leds[getLEDIndex(8, 7)] = blend(leds[getLEDIndex(8, 7)], hub, 180);
-    leds[getLEDIndex(7, 8)] = blend(leds[getLEDIndex(7, 8)], hub, 180);
-    leds[getLEDIndex(8, 8)] = blend(leds[getLEDIndex(8, 8)], hub, 180);
+    const int cx0 = (MATRIX_WIDTH - 1) / 2;
+    const int cx1 = MATRIX_WIDTH / 2;
+    const int cy0 = (MATRIX_HEIGHT - 1) / 2;
+    const int cy1 = MATRIX_HEIGHT / 2;
+    for (int x = cx0; x <= cx1; x++) {
+        for (int y = cy0; y <= cy1; y++) {
+            uint16_t idx = getLEDIndex((uint8_t)x, (uint8_t)y);
+            leds[idx] = blend(leds[idx], hub, 180);
+        }
+    }
 }

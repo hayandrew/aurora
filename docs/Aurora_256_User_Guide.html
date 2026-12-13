@@ -94,8 +94,9 @@
 
   /* Hero Banner (Page 1) */
   .hero {
-    background: linear-gradient(135deg, #0b1120 0%, #151e38 58%, #0c2638 100%);
-    color: #f8fafc;
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    color: var(--ink);
     border-radius: 14px;
     padding: 20px 24px;
     display: flex;
@@ -120,17 +121,17 @@
     font-weight: 900;
     letter-spacing: 1.4px;
     margin: 0;
-    color: #f8fafc;
+    color: var(--ink);
   }
   .hero-sub {
     font-size: 10.8pt;
     font-weight: 600;
-    color: #e2e8f0;
+    color: var(--ink-2);
     margin: 0 0 8px 0;
   }
   .hero-desc {
     font-size: 8.8pt;
-    color: #cbd5e1;
+    color: var(--muted);
     margin: 0 0 12px 0;
     max-width: 4.5in;
   }
@@ -140,9 +141,9 @@
     gap: 6px;
   }
   .spec-pill {
-    background: rgba(255,255,255,0.09);
-    border: 1px solid rgba(255,255,255,0.16);
-    color: #e0f2fe;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--ink-2);
     border-radius: 999px;
     padding: 3px 9px;
     font-size: 7.6pt;
@@ -635,7 +636,7 @@
               <stop offset="100%" stop-color="#22d3ee"/>
             </linearGradient>
           </defs>
-          <rect width="64" height="64" rx="15" fill="url(#hbg)" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
+          <rect width="64" height="64" rx="15" fill="url(#hbg)" stroke="rgba(15,23,42,0.14)" stroke-width="2"/>
           <g fill="none" stroke="url(#hwave)" stroke-width="5.2" stroke-linecap="round">
             <path d="M14 27.5v9"/><path d="M23 19.5v25"/><path d="M32 11.5v41"/><path d="M41 19.5v25"/><path d="M50 27.5v9"/>
           </g>

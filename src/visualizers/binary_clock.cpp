@@ -11,27 +11,32 @@
 // readability and smooth bit fade transitions. Supports 12H/24H and Custom Hue.
 namespace {
 
-// Horizontal start X for each of the 6 BCD columns (each 2px wide, 1px gap between HH / MM / SS):
-//   H1: x=1..2,  H0: x=3..4   | gap x=5
-//   M1: x=6..7,  M0: x=8..9   | gap x=10
-//   S1: x=11..12, S0: x=13..14
-static const uint8_t COL_X[6] = { 1, 3, 6, 8, 11, 13 };
+// Adapt bit block dimensions to keep 6 columns x 4 rows symmetric on both 16x16 and 15x17:
+//   16x16: 2x2 blocks, x={1,3, 6,8, 11,13} (1px margins), y={1,5,9,13} (1px margins)
+//   15x17: 1x3 pills,  x={1,3, 6,8, 11,13} (1px margins, 1px pair gap, 2px group gap),
+//                      y={1,5,9,13} (1px margins, 1px row gap)
+static constexpr uint8_t BLOCK_W = (MATRIX_WIDTH >= 16) ? 2 : 1;
+static constexpr uint8_t BLOCK_H = (MATRIX_HEIGHT >= 17) ? 3 : 2;
+static constexpr int X_OFF = (MATRIX_WIDTH >= 16) ? (((int)MATRIX_WIDTH - 16) / 2) : (((int)MATRIX_WIDTH - 15) / 2);
+static constexpr int Y_OFF = (MATRIX_HEIGHT >= 17) ? (((int)MATRIX_HEIGHT - 17) / 2) : (((int)MATRIX_HEIGHT - 16) / 2);
 
-// Vertical bottom Y for each of the 4 binary rows (each 2px tall, 2px gap between rows, symmetric y=1..14):
-//   bit 0 (1): y=1..2
-//   bit 1 (2): y=5..6
-//   bit 2 (4): y=9..10
-//   bit 3 (8): y=13..14
-static const uint8_t ROW_Y[4] = { 1, 5, 9, 13 };
+static const int COL_X[6] = { 1 + X_OFF, 3 + X_OFF, 6 + X_OFF, 8 + X_OFF, 11 + X_OFF, 13 + X_OFF };
+static const int ROW_Y[4] = { 1 + Y_OFF, 5 + Y_OFF, 9 + Y_OFF, 13 + Y_OFF };
 
 // Smooth per-bit brightness state (0.0 .. 1.0) so bits fade gracefully when seconds tick
 static float bitLevel[6][4] = {{0.0f}};
 
-static void drawBlock2x2(uint8_t x, uint8_t y, const CRGB& col) {
-    leds[getLEDIndex(x,     y)]     = col;
-    leds[getLEDIndex(x + 1, y)]     = col;
-    leds[getLEDIndex(x,     y + 1)] = col;
-    leds[getLEDIndex(x + 1, y + 1)] = col;
+static void drawBitBlock(int x, int y, const CRGB& col) {
+    for (int dx = 0; dx < BLOCK_W; dx++) {
+        int px = x + dx;
+        if (px < 0 || px >= MATRIX_WIDTH) continue;
+        for (int dy = 0; dy < BLOCK_H; dy++) {
+            int py = y + dy;
+            if (py >= 0 && py < MATRIX_HEIGHT) {
+                leds[getLEDIndex((uint8_t)px, (uint8_t)py)] = col;
+            }
+        }
+    }
 }
 
 } // namespace
@@ -96,7 +101,7 @@ void drawBinaryClock() {
             float pulse = constrain(1.0f - d * 0.55f, 0.0f, 1.0f);
             for (int b = 0; b < maxBits[c]; b++) {
                 CRGB col = blend(colDim[c], colLit[c], (uint8_t)(pulse * 180.0f));
-                drawBlock2x2(COL_X[c], ROW_Y[b], col);
+                drawBitBlock(COL_X[c], ROW_Y[b], col);
             }
         }
         return;
@@ -132,15 +137,31 @@ void drawBinaryClock() {
 
             uint8_t mix = (uint8_t)constrain((int)(bitLevel[c][b] * 255.0f), 0, 255);
             CRGB col = blend(colDim[c], colLit[c], mix);
-            drawBlock2x2(COL_X[c], ROW_Y[b], col);
+            drawBitBlock(COL_X[c], ROW_Y[b], col);
         }
     }
 
-    // Subtle divider pips at x=5 and x=10 (centered vertically at y=7..8) to visually group HH : MM : SS
+    // Subtle divider pips centered vertically between HH : MM : SS
     uint8_t sepBri = 26;
     CRGB sepCol = fullColor ? CRGB(sepBri, sepBri, sepBri + 10) : CRGB(CHSV(customHue, 200, sepBri));
-    leds[getLEDIndex(5,  7)] = sepCol;
-    leds[getLEDIndex(5,  8)] = sepCol;
-    leds[getLEDIndex(10, 7)] = sepCol;
-    leds[getLEDIndex(10, 8)] = sepCol;
+    const int cy0 = (MATRIX_HEIGHT - 1) / 2;
+    const int cy1 = MATRIX_HEIGHT / 2;
+    if (BLOCK_W == 2) {
+        const int sepX[2] = { 5 + X_OFF, 10 + X_OFF };
+        for (int s = 0; s < 2; s++) {
+            if (sepX[s] < 0 || sepX[s] >= MATRIX_WIDTH) continue;
+            for (int y = cy0; y <= cy1; y++) {
+                leds[getLEDIndex((uint8_t)sepX[s], (uint8_t)y)] = sepCol;
+            }
+        }
+    } else {
+        // 2px group gaps at x={4,5} and x={9,10} (offset by X_OFF)
+        const int sepX[4] = { 4 + X_OFF, 5 + X_OFF, 9 + X_OFF, 10 + X_OFF };
+        for (int s = 0; s < 4; s++) {
+            if (sepX[s] < 0 || sepX[s] >= MATRIX_WIDTH) continue;
+            for (int y = cy0; y <= cy1; y++) {
+                leds[getLEDIndex((uint8_t)sepX[s], (uint8_t)y)] = sepCol;
+            }
+        }
+    }
 }

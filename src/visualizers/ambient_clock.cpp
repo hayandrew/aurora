@@ -113,14 +113,24 @@ void drawAmbientClock() {
     CRGB hourCol = fullColor ? CRGB(255, 250, 240) : CRGB(CHSV(customHue, 85, 255));
     CRGB minCol  = fullColor ? CRGB(185, 240, 255) : hourCol;
 
+    const int gapX   = ((MATRIX_WIDTH % 2) == 0) ? 2 : 1;
+    const int leftX  = ((int)MATRIX_WIDTH - (10 + gapX)) / 2;
+    const int rightX = leftX + 5 + gapX;
+
+    const int availH   = (int)MATRIX_HEIGHT - 1; // y = 1 .. MATRIX_HEIGHT - 1 (above seconds bar)
+    const int gapY     = ((availH % 2) == 0) ? 2 : 1;
+    const int marginY  = (availH - (12 + gapY)) / 2;
+    const int minTopY  = 1 + marginY + 5;
+    const int hourTopY = minTopY + gapY + 6;
+
     if (!TimeManager::getCurrentTime(timeinfo)) {
         float pulse = 0.5f + 0.5f * sinf((float)nowMs * 0.004f);
         CRGB syncCol = hourCol;
         syncCol.nscale8((uint8_t)(90 + pulse * 165.0f));
-        drawDigit5x6WithHalo(10, 2, 14, syncCol);
-        drawDigit5x6WithHalo(10, 9, 14, syncCol);
-        drawDigit5x6WithHalo(10, 2, 7,  syncCol);
-        drawDigit5x6WithHalo(10, 9, 7,  syncCol);
+        drawDigit5x6WithHalo(10, leftX,  hourTopY, syncCol);
+        drawDigit5x6WithHalo(10, rightX, hourTopY, syncCol);
+        drawDigit5x6WithHalo(10, leftX,  minTopY,  syncCol);
+        drawDigit5x6WithHalo(10, rightX, minTopY,  syncCol);
         return;
     }
 
@@ -131,11 +141,11 @@ void drawAmbientClock() {
     }
     int minute = timeinfo.tm_min;
 
-    // 2. Floating crisp stacked 5x6 digits (Hours: y=9..14, Minutes: y=2..7)
-    drawDigit5x6WithHalo(hour / 10,   2, 14, hourCol);
-    drawDigit5x6WithHalo(hour % 10,   9, 14, hourCol);
-    drawDigit5x6WithHalo(minute / 10, 2, 7,  minCol);
-    drawDigit5x6WithHalo(minute % 10, 9, 7,  minCol);
+    // 2. Floating crisp stacked 5x6 digits centered above the seconds bar
+    drawDigit5x6WithHalo(hour / 10,   leftX,  hourTopY, hourCol);
+    drawDigit5x6WithHalo(hour % 10,   rightX, hourTopY, hourCol);
+    drawDigit5x6WithHalo(minute / 10, leftX,  minTopY,  minCol);
+    drawDigit5x6WithHalo(minute % 10, rightX, minTopY,  minCol);
 
     // 3. Smooth sub-pixel sweeping seconds progress bar along bottom edge (y = 0)
     time_t now = time(nullptr);

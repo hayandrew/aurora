@@ -46,8 +46,12 @@ void drawClock() {
     uint8_t customHue = LEDManager::getActiveHue();
     struct tm timeinfo;
 
-    const int xOff = ((int)MATRIX_WIDTH - 16) / 2;
+    const int gapX = (MATRIX_WIDTH >= 16) ? 2 : 1;
+    const int totalW = 14 + gapX;
+    const int leftX = ((int)MATRIX_WIDTH - totalW) / 2;
+    const int rightX = leftX + 7 + gapX;
     const int hourTopY = MATRIX_HEIGHT - 1;
+    const int minTopY = 6;
 
     if (!TimeManager::getCurrentTime(timeinfo)) {
         // Pulsing '--' / '--' placeholder while awaiting initial NTP/API sync
@@ -56,10 +60,10 @@ void drawClock() {
         CRGB syncColor = fullColor
                              ? CRGB(bri / 2, (uint8_t)(bri * 0.8f), bri)
                              : CRGB(CHSV(customHue, 220, bri));
-        drawDigit7x7(10, 0 + xOff, hourTopY, syncColor);
-        drawDigit7x7(10, 9 + xOff, hourTopY, syncColor);
-        drawDigit7x7(10, 0 + xOff, 6,        syncColor);
-        drawDigit7x7(10, 9 + xOff, 6,        syncColor);
+        drawDigit7x7(10, leftX,  hourTopY, syncColor);
+        drawDigit7x7(10, rightX, hourTopY, syncColor);
+        drawDigit7x7(10, leftX,  minTopY,  syncColor);
+        drawDigit7x7(10, rightX, minTopY,  syncColor);
         return;
     }
 
@@ -92,12 +96,12 @@ void drawClock() {
     }
 
     // Top row: Hours (stacked square top half)
-    drawDigit7x7(hour / 10,   0 + xOff, hourTopY, hourColor);
-    drawDigit7x7(hour % 10,   9 + xOff, hourTopY, hourColor);
+    drawDigit7x7(hour / 10,   leftX,  hourTopY, hourColor);
+    drawDigit7x7(hour % 10,   rightX, hourTopY, hourColor);
 
     // Bottom row: Minutes (stacked square bottom half)
-    drawDigit7x7(minute / 10, 0 + xOff, 6,  minuteColor);
-    drawDigit7x7(minute % 10, 9 + xOff, 6,  minuteColor);
+    drawDigit7x7(minute / 10, leftX,  minTopY,  minuteColor);
+    drawDigit7x7(minute % 10, rightX, minTopY,  minuteColor);
 
     // Clear 1-second breathing pulse in the center cross gap
     float secPhase = (float)(millis() % 1000) / 1000.0f;
@@ -106,10 +110,15 @@ void drawClock() {
     CRGB dotColor = fullColor
                         ? CHSV(165, 150, dotBri)
                         : CRGB(CHSV(customHue, 165, dotBri));
-    int cx = 7 + xOff;
-    int cy = MATRIX_HEIGHT / 2;
-    if (cx >= 0 && cx < MATRIX_WIDTH && cy - 1 >= 0) leds[getLEDIndex((uint8_t)cx, (uint8_t)(cy - 1))] = dotColor;
-    if (cx + 1 >= 0 && cx + 1 < MATRIX_WIDTH && cy - 1 >= 0) leds[getLEDIndex((uint8_t)(cx + 1), (uint8_t)(cy - 1))] = dotColor;
-    if (cx >= 0 && cx < MATRIX_WIDTH && cy < MATRIX_HEIGHT) leds[getLEDIndex((uint8_t)cx, (uint8_t)cy)] = dotColor;
-    if (cx + 1 >= 0 && cx + 1 < MATRIX_WIDTH && cy < MATRIX_HEIGHT) leds[getLEDIndex((uint8_t)(cx + 1), (uint8_t)cy)] = dotColor;
+    const int cx0 = (MATRIX_WIDTH - 1) / 2;
+    const int cx1 = MATRIX_WIDTH / 2;
+    const int cy0 = (MATRIX_HEIGHT - 1) / 2;
+    const int cy1 = MATRIX_HEIGHT / 2;
+    for (int x = cx0; x <= cx1; x++) {
+        for (int y = cy0; y <= cy1; y++) {
+            if (x >= 0 && x < MATRIX_WIDTH && y >= 0 && y < MATRIX_HEIGHT) {
+                leds[getLEDIndex((uint8_t)x, (uint8_t)y)] = dotColor;
+            }
+        }
+    }
 }

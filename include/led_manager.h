@@ -53,6 +53,7 @@ enum VisualizerMode {
     MODE_PRIDE_FLAG,
     MODE_DIAGNOSTIC_HEART,
     MODE_BLOCKS,
+    MODE_TESLA_COIL,
     // MODE_NOISE,
     // MODE_FIRE_PORTAL,
     // MODE_SUBSCRIBE,

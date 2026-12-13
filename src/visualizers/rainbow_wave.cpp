@@ -32,10 +32,12 @@ void drawRainbowWave() {
     float bassVal = max(bands[0], bands[1]);
     
     // Modulate wave rotation speed based on the quadratic bass value
-    // Minimum slow movement speed of 1.0, scaling up to 9.0 on strong beats
-    float speed = 1.0f + (bassVal * bassVal) * 8.0f;
+    float speed;
     if (LEDManager::isAnimatedMode()) {
-        speed *= 0.35f * getAnimatedWaveTempo();
+        speed = (0.70f + (bassVal * bassVal) * 6.0f) * 0.22f * getAnimatedWaveTempo();
+    } else {
+        // Gentle slow default swirl at rest (0.28), scaling smoothly up to ~4.8 on strong beats
+        speed = 0.28f + (bassVal * bassVal) * 4.5f;
     }
     hueOffset += speed;
     if (hueOffset >= 256.0f) hueOffset -= 256.0f;

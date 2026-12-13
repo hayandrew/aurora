@@ -14,27 +14,38 @@
 
 void drawCenteredThreeDots(unsigned long ms) {
   FastLED.clear();
-  const int cx = (MATRIX_WIDTH - 1) / 2;
-  const int cy = (MATRIX_HEIGHT - 1) / 2;
-  const int dxMax = (MATRIX_WIDTH % 2 == 0) ? 1 : 0;
-  const int dyMax = (MATRIX_HEIGHT % 2 == 0) ? 1 : 0;
-  const int spacing = (MATRIX_WIDTH % 2 == 0) ? 5 : 4;
 
-  for (int i = 0; i < 3; i++) {
-    int x0 = cx + (i - 1) * spacing;
-    float phase = ms / 150.0f - i * 1.5f;
-    float pulse = (sinf(phase) + 1.0f) / 2.0f;
-    uint8_t brightness = (uint8_t)(50 + 205 * pulse);
-    CRGB color(0, brightness, brightness);
-
-    for (int dy = 0; dy <= dyMax; dy++) {
-      int y = cy + dy;
-      if (y < 0 || y >= MATRIX_HEIGHT) continue;
-      for (int dx = 0; dx <= dxMax; dx++) {
-        int x = x0 + dx;
+  if (MATRIX_WIDTH % 2 == 0) {
+    // Even width (e.g. 16x16): 4 single-pixel dots centered horizontally on the 8th row from top
+    const int x_coords[4] = {
+      MATRIX_WIDTH / 2 - 5,
+      MATRIX_WIDTH / 2 - 2,
+      MATRIX_WIDTH / 2 + 1,
+      MATRIX_WIDTH / 2 + 4
+    };
+    const int y = MATRIX_HEIGHT - 8;
+    if (y >= 0 && y < MATRIX_HEIGHT) {
+      for (int i = 0; i < 4; i++) {
+        int x = x_coords[i];
         if (x < 0 || x >= MATRIX_WIDTH) continue;
-        leds[getLEDIndex(x, y)] = color;
+        float phase = ms / 150.0f - i * 1.5f;
+        float pulse = (sinf(phase) + 1.0f) / 2.0f;
+        uint8_t brightness = (uint8_t)(50 + 205 * pulse);
+        leds[getLEDIndex(x, y)] = CRGB(0, brightness, brightness);
       }
+    }
+  } else {
+    // Odd width (e.g. 15x17): 3 single-pixel centered dots
+    const int cx = (MATRIX_WIDTH - 1) / 2;
+    const int cy = (MATRIX_HEIGHT - 1) / 2;
+    const int spacing = 4;
+    for (int i = 0; i < 3; i++) {
+      int x = cx + (i - 1) * spacing;
+      if (x < 0 || x >= MATRIX_WIDTH || cy < 0 || cy >= MATRIX_HEIGHT) continue;
+      float phase = ms / 150.0f - i * 1.5f;
+      float pulse = (sinf(phase) + 1.0f) / 2.0f;
+      uint8_t brightness = (uint8_t)(50 + 205 * pulse);
+      leds[getLEDIndex(x, cy)] = CRGB(0, brightness, brightness);
     }
   }
   FastLED.show();
@@ -325,7 +336,8 @@ void loop() {
                      currentMode == MODE_ONE_PIECE ||
                      currentMode == MODE_PRIDE_FLAG ||
                      currentMode == MODE_DIAGNOSTIC_HEART ||
-                     currentMode == MODE_BLOCKS);
+                     currentMode == MODE_BLOCKS ||
+                     currentMode == MODE_TESLA_COIL);
     if (!isDrawing && !isCountdown && !isAnimated && needsFft) {
       unsigned long nowFft = millis();
       if (FFT_MIN_INTERVAL_MS == 0 || (nowFft - lastFftMs >= FFT_MIN_INTERVAL_MS)) {

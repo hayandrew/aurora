@@ -96,9 +96,16 @@ void drawBorderClock() {
     CRGB beadCol   = fullColor ? CRGB(255, 240, 195) : CRGB(CHSV(customHue, 45, 255));
     CRGB quarterCol = fullColor ? CRGB(58, 36, 16)   : CRGB(CHSV(customHue, 225, 52));
 
-    const int xOff = ((int)MATRIX_WIDTH - 16) / 2;
-    const int hourTopY = (MATRIX_HEIGHT >= 16) ? 12 : (MATRIX_HEIGHT - 3);
-    const int minTopY  = (MATRIX_HEIGHT >= 16) ? 6  : (MATRIX_HEIGHT - 9);
+    const int innerW   = (int)MATRIX_WIDTH - 2;
+    const int gapX     = ((innerW % 2) == 0) ? 2 : 1;
+    const int leftX    = 1 + (innerW - (10 + gapX)) / 2;
+    const int rightX   = leftX + 5 + gapX;
+
+    const int innerH   = (int)MATRIX_HEIGHT - 2;
+    const int gapY     = 1;
+    const int marginY  = (innerH - (10 + gapY)) / 2;
+    const int minTopY  = 1 + marginY + 4;
+    const int hourTopY = minTopY + gapY + 5;
 
     struct tm timeinfo;
     if (!TimeManager::getCurrentTime(timeinfo)) {
@@ -116,10 +123,10 @@ void drawBorderClock() {
             }
             leds[getLEDIndex(px, py)] = col;
         }
-        drawDigit5x5(10, 2 + xOff, hourTopY, hourCol);
-        drawDigit5x5(10, 9 + xOff, hourTopY, hourCol);
-        drawDigit5x5(10, 2 + xOff, minTopY,  minCol);
-        drawDigit5x5(10, 9 + xOff, minTopY,  minCol);
+        drawDigit5x5(10, leftX,  hourTopY, hourCol);
+        drawDigit5x5(10, rightX, hourTopY, hourCol);
+        drawDigit5x5(10, leftX,  minTopY,  minCol);
+        drawDigit5x5(10, rightX, minTopY,  minCol);
         return;
     }
 
@@ -174,17 +181,18 @@ void drawBorderClock() {
     }
     int minute = timeinfo.tm_min;
 
-    drawDigit5x5(hour / 10,   2 + xOff, hourTopY, hourCol);
-    drawDigit5x5(hour % 10,   9 + xOff, hourTopY, hourCol);
-    drawDigit5x5(minute / 10, 2 + xOff, minTopY,  minCol);
-    drawDigit5x5(minute % 10, 9 + xOff, minTopY,  minCol);
+    drawDigit5x5(hour / 10,   leftX,  hourTopY, hourCol);
+    drawDigit5x5(hour % 10,   rightX, hourTopY, hourCol);
+    drawDigit5x5(minute / 10, leftX,  minTopY,  minCol);
+    drawDigit5x5(minute % 10, rightX, minTopY,  minCol);
 
     // 3. Subtle AM / PM indicator pip in the middle divider row when in 12H mode
     if (!LEDManager::isClock24Hour()) {
         CRGB ampmCol = fullColor
                            ? (isPm ? CRGB(210, 105, 45) : CRGB(95, 185, 240))
                            : CRGB(CHSV(customHue, 160, 150));
-        int pipX = (isPm ? 8 : 7) + xOff;
+        int pipX = isPm ? (MATRIX_WIDTH / 2 + (MATRIX_WIDTH % 2))
+                        : ((MATRIX_WIDTH - 1) / 2 - (MATRIX_WIDTH % 2));
         int pipY = minTopY + 1;
         if (pipX >= 0 && pipX < MATRIX_WIDTH && pipY >= 0 && pipY < MATRIX_HEIGHT) {
             leds[getLEDIndex((uint8_t)pipX, (uint8_t)pipY)] = ampmCol;

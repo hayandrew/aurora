@@ -47,6 +47,7 @@ void drawTheAbyss();
 void drawRockyLips();
 void drawOnePiece();
 void drawBlocks();
+void drawTeslaCoil();
 void drawCountdown();
 
 #endif // VISUALIZERS_H

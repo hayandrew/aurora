@@ -38,7 +38,11 @@ void drawDiagnosticHeart() {
     static float smoothedBass = 0.0f;
     if (!animated) {
         float* bands = AudioProcessor::getFrequencyBands();
-        float bassVal = constrain(max(bands[0], bands[1]), 0.0f, 1.0f);
+        float envNorm = constrain(AudioProcessor::getVolumeEnvelope() / 2100.0f, 0.0f, 1.0f);
+        float raw = constrain(max(bands[0], bands[1]) * 0.65f + envNorm * 0.35f, 0.0f, 1.0f);
+        // Gentle noise gate + balanced curve so quiet noise stays small while music beats fill the screen
+        float gated = constrain((raw - 0.09f) / 0.91f, 0.0f, 1.0f);
+        float bassVal = gated * (0.68f + 0.32f * gated);
         if (bassVal > smoothedBass) {
             smoothedBass = smoothedBass * 0.50f + bassVal * 0.50f;
         } else {
@@ -48,27 +52,28 @@ void drawDiagnosticHeart() {
         smoothedBass *= 0.90f;
     }
 
-    // Readable resting size (~0.56 -> crisp heart cleft & point even when quiet) up to ~1.18 on bass hits
-    float baselineScale = animated ? 0.80f : (0.56f + 0.56f * smoothedBass);
+    // Small crisp default (~4px wide), expanding to fill the entire panel on strong beats
+    float baselineScale = animated ? 0.38f : (0.36f + 1.06f * smoothedBass);
     float pulseScale = baselineScale * (0.82f + 0.22f * basePulse);
 
+    const float minDim = (float)min((int)MATRIX_WIDTH, (int)MATRIX_HEIGHT);
     const float cx = (MATRIX_WIDTH - 1) * 0.5f;
-    const float cy = (MATRIX_HEIGHT - 1) * 0.5f - 0.45f;
-    const float invRx = 1.0f / (4.9f * pulseScale);
-    const float invRy = 1.0f / (5.1f * pulseScale);
+    const float cy = (MATRIX_HEIGHT - 1) * 0.5f - 0.25f;
+    const float invRx = 1.0f / (minDim * 0.275f * pulseScale);
+    const float invRy = 1.0f / (minDim * 0.290f * pulseScale);
 
     // Core & rim heart colors
     CRGB heartCore, heartEdge, heartGloss;
     if (fullColor) {
         uint8_t redHi = (uint8_t)min(255, (int)(205 + 50 * max(smoothedBass, (basePulse - 0.88f) * 2.0f)));
-        heartCore  = CRGB(redHi, 10, 38);
-        heartEdge  = CRGB((uint8_t)(redHi * 0.78f), 2, 24);
-        heartGloss = CRGB(255, 115, 145);
+        heartCore  = CRGB(redHi, 4, 4);
+        heartEdge  = CRGB((uint8_t)(redHi * 0.75f), 0, 2);
+        heartGloss = CRGB(215, 22, 16);
     } else {
         uint8_t v = (uint8_t)min(255, (int)(205 + 50 * smoothedBass));
         heartCore  = CHSV(customHue, 235, v);
         heartEdge  = CHSV(customHue, 250, (uint8_t)(v * 0.78f));
-        heartGloss = CHSV(customHue, 110, 255);
+        heartGloss = CHSV(customHue, 190, (uint8_t)(v * 0.92f));
     }
 
     // 2x2 supersampling (4 pure-algebraic samples per LED, zero sqrtf/trig -> 60+ FPS on C3 & S3!)
@@ -88,9 +93,11 @@ void drawDiagnosticHeart() {
                 float dy = ((float)y + OFFSETS[s][1] - cy) * invRy;
 
                 float dx2 = dx * dx;
-                float dy2 = dy * dy;
+                // Deepen the top center cleft so even the tiny default heart stays crisp on 16x16 & 15x17
+                float dyAdj = (dy > 0.0f) ? (dy + 0.34f / (1.0f + dx2 * 7.5f)) : dy;
+                float dy2 = dyAdj * dyAdj;
                 float a = dx2 + dy2 - 1.0f;
-                float heartVal = a * a * a - dx2 * dy2 * dy;
+                float heartVal = a * a * a - dx2 * dy2 * dyAdj;
 
                 if (heartVal <= 0.0f) {
                     // Plump 3D shading inside the heart: brighter center, glossy upper-left lobe glint
