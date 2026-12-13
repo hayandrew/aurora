@@ -2582,7 +2582,8 @@
 
       .draw-desktop-color-panel .draw-swatches {
         width: auto;
-        height: 100%;
+        height: 75%;
+        align-self: center;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -2598,11 +2599,11 @@
       .draw-vslider-col {
         flex: 1;
         min-width: 0;
-        height: 100%;
+        height: 75%;
+        align-self: center;
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
         gap: 6px;
       }
 
@@ -2619,9 +2620,9 @@
       input[type="range"].draw-vslider {
         writing-mode: vertical-lr;
         width: 10px;
-        flex: 0 0 75%;
+        flex: 1;
         min-height: 0;
-        height: 75%;
+        height: 100%;
         margin: 0;
         touch-action: none;
       }
@@ -3092,7 +3093,7 @@
           margin-inline: -20px;
           width: calc(100% + 40px);
           max-width: none;
-          padding: 0 5px;
+          padding: 10px;
           grid-template-columns: 44px minmax(0, 1fr);
           column-gap: 4px;
           row-gap: 0;
@@ -3938,68 +3939,9 @@
         id="page-drawing"
         class="page-view page-stack"
         tabindex="-1"
+        aria-label="Drawing"
         hidden
       >
-        <div class="card draw-header-card">
-          <div class="draw-header">
-          <div class="topbar-heading-group">
-            <button
-              type="button"
-              class="back-btn"
-              onclick="navigateTo('home')"
-              aria-label="Back to Home"
-              title="Back to Home"
-            >
-              <svg
-                aria-hidden="true"
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.4"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M19 12H5" />
-                <path d="M12 19l-7-7 7-7" />
-              </svg>
-            </button>
-            <span class="topbar-icon theme-drawing" aria-hidden="true">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect x="3" y="3" width="7" height="7" rx="1" />
-                <rect x="14" y="3" width="7" height="7" rx="1" />
-                <rect x="14" y="14" width="7" height="7" rx="1" />
-                <rect x="3" y="14" width="7" height="7" rx="1" />
-              </svg>
-            </span>
-            <div class="draw-header-meta">
-              <h1 class="topbar-title" tabindex="-1">Drawing</h1>
-              <span class="draw-hint" id="draw-autosave-hint"
-                >Changes auto-save automatically</span
-              >
-            </div>
-          </div>
-          <span
-            id="drawing-active-pill"
-            class="active-pill card-active-pill"
-            role="img"
-            aria-label="Active"
-            title="Active"
-            hidden
-          ></span>
-        </div>
-        </div>
-
         <div class="draw-workspace">
           <div
             class="draw-slots-tabs"
