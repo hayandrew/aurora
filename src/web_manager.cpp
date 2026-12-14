@@ -427,6 +427,7 @@ void init() {
         doc["brightness"] = LEDManager::getBrightness();
         doc["gain"] = AudioProcessor::getGain();
         doc["autoCycle"] = LEDManager::getAutoCycle();
+        doc["autoCycleFavorites"] = LEDManager::getAutoCycleFavorites();
         doc["clock24Hour"] = LEDManager::isClock24Hour();
         doc["tzId"] = LEDManager::getTimezoneId();
         doc["tzPosix"] = LEDManager::getTimezonePosix();
@@ -550,6 +551,23 @@ void init() {
             if (g >= AUDIO_GAIN_MIN - 0.001f && g <= AUDIO_GAIN_MAX + 0.001f) {
                 AudioProcessor::setGain(g);
             }
+        }
+        if (doc.containsKey("favoriteModes") && doc["favoriteModes"].is<JsonArray>()) {
+            JsonArray arr = doc["favoriteModes"].as<JsonArray>();
+            uint8_t favBuf[MODE_COUNT];
+            uint8_t favCount = 0;
+            for (JsonVariant v : arr) {
+                if (favCount >= MODE_COUNT) break;
+                int idx = v.as<int>();
+                if (idx >= 0 && idx < MODE_COUNT) {
+                    favBuf[favCount++] = (uint8_t)idx;
+                }
+            }
+            LEDManager::setFavoriteModes(favBuf, favCount);
+        }
+        if (doc.containsKey("autoCycleFavorites")) {
+            bool acf = doc["autoCycleFavorites"];
+            LEDManager::setAutoCycleFavorites(acf);
         }
         if (doc.containsKey("autoCycle")) {
             bool ac = doc["autoCycle"];

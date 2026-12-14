@@ -56,6 +56,7 @@ enum VisualizerMode {
     MODE_TESLA_COIL,
     MODE_HEDGEHOG,
     MODE_BOUNCY_BALL,
+    MODE_SPOTLIGHTS,
     // MODE_NOISE,
     // MODE_FIRE_PORTAL,
     // MODE_SUBSCRIBE,
@@ -123,6 +124,11 @@ namespace LEDManager {
 
     // Get auto-cycle status
     bool getAutoCycle();
+
+    void setAutoCycleFavorites(bool enabled);
+    bool getAutoCycleFavorites();
+    void setFavoriteModes(const uint8_t* modes, uint8_t count);
+    void nextAutoCycleMode(bool saveToPrefs = true);
 
     // Per-visualizer color mode (false = Full Color, true = Specific Hue)
     void setModeUseHue(VisualizerMode mode, bool useHue, bool saveToPrefs = true);

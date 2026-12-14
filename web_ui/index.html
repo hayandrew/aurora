@@ -872,6 +872,53 @@
         flex-shrink: 0;
       }
 
+      .nav-tile[data-tile="favorites"] .nav-tile-icon {
+        color: #facc15;
+        background: rgba(250, 204, 21, 0.14);
+        border-color: rgba(250, 204, 21, 0.28);
+      }
+      .nav-tile.is-active[data-tile="favorites"] {
+        border-color: rgba(250, 204, 21, 0.65);
+        background: linear-gradient(
+          160deg,
+          rgba(250, 204, 21, 0.14) 0%,
+          rgba(18, 24, 40, 0.9) 60%
+        );
+        box-shadow: 0 12px 36px rgba(250, 204, 21, 0.16);
+      }
+      .nav-tile.is-active[data-tile="favorites"]::before {
+        background: linear-gradient(90deg, #f59e0b, #facc15);
+      }
+      .fav-star-btn {
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        color: var(--text-muted);
+        width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        padding: 0;
+        transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
+      }
+      .fav-star-btn:hover {
+        color: #fde047;
+        border-color: rgba(250, 204, 21, 0.45);
+        background: rgba(250, 204, 21, 0.1);
+        transform: scale(1.06);
+      }
+      .fav-star-btn.is-fav {
+        color: #facc15;
+        border-color: rgba(250, 204, 21, 0.5);
+        background: rgba(250, 204, 21, 0.14);
+      }
+      .fav-star-btn svg {
+        width: 15px;
+        height: 15px;
+      }
       .nav-tile[data-tile="visualizers"] .nav-tile-icon {
         color: #a78bfa;
         background: rgba(var(--accent-primary-rgb), 0.14);
@@ -3539,7 +3586,7 @@
             href="#/countdown"
             class="header-nav-item"
             data-nav-page="countdown"
-            onclick="handleHeaderNavClick(event, 'countdown', true)"
+            onclick="handleHeaderNavClick(event, 'countdown', false)"
           >
             <svg
               aria-hidden="true"
@@ -3590,6 +3637,58 @@
       <!-- Home Page (#/) -->
       <section id="page-home" class="page-view" tabindex="-1" aria-label="Home">
         <nav aria-label="Aurora sections" class="home-grid">
+          <a
+            href="#/favorites"
+            class="nav-tile"
+            id="tile-favorites"
+            data-tile="favorites"
+            onclick="handleNavLink(event, 'favorites')"
+          >
+            <div class="nav-tile-top">
+              <div class="nav-tile-head">
+                <div class="nav-tile-icon" aria-hidden="true">
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linejoin="round"
+                  >
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                </div>
+                <h2 class="nav-tile-title">Favorites</h2>
+              </div>
+              <span
+                class="active-pill"
+                id="pill-favorites"
+                role="img"
+                aria-label="Active"
+                title="Active"
+                hidden
+              ></span>
+            </div>
+            <p class="nav-tile-desc">
+              Quick access to your starred visualizers and clock faces.
+            </p>
+            <div class="nav-tile-footer">
+              <span>Open favorites</span>
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path d="M9 18l6-6-6-6" />
+              </svg>
+            </div>
+          </a>
+
           <a
             href="#/visualizers"
             class="nav-tile is-active"
@@ -3759,7 +3858,7 @@
             class="nav-tile"
             id="tile-countdown"
             data-tile="countdown"
-            onclick="handleNavLink(event, 'countdown', true)"
+            onclick="handleNavLink(event, 'countdown', false)"
           >
             <div class="nav-tile-top">
               <div class="nav-tile-head">
@@ -3859,6 +3958,28 @@
             </div>
           </a>
         </nav>
+      </section>
+
+      <!-- Favorites Page (#/favorites) -->
+      <section
+        id="page-favorites"
+        class="page-view"
+        hidden
+        tabindex="-1"
+        aria-label="Favorites"
+      >
+        <div class="page-head">
+          <div class="page-head-left">
+            <h2 class="page-title">Favorites</h2>
+            <p class="page-subtitle">
+              Your starred visualizers and clock faces. Tap ★ on any card to add or remove.
+            </p>
+          </div>
+        </div>
+        <div class="modes-grid" id="modes-container-fav"></div>
+        <p id="fav-empty-msg" class="page-subtitle" hidden style="text-align:center; padding: 32px 12px;">
+          No favorites yet. Tap the ★ button on any visualizer or clock face to add it here.
+        </p>
       </section>
 
       <!-- Visualizers Page (#/visualizers) -->
@@ -4860,10 +4981,10 @@
           <div class="switch-container" id="autocycle-container">
             <div>
               <span class="switch-title" id="autocycle-label"
-                >Auto-Cycle Modes</span
+                >Auto-Cycle All Visualizers</span
               >
               <span class="switch-subtitle"
-                >Automatically rotates visualizers every 10 seconds (skips
+                >Automatically rotates all visualizers every 10 seconds (skips
                 clocks)</span
               >
             </div>
@@ -4875,6 +4996,27 @@
               id="auto-cycle-switch"
               class="toggle-switch-btn"
               onclick="toggleAutoCycle()"
+            ></button>
+          </div>
+
+          <div class="switch-container" id="autocycle-fav-container">
+            <div>
+              <span class="switch-title" id="autocycle-fav-label"
+                >Auto-Cycle Favorites</span
+              >
+              <span class="switch-subtitle"
+                >Automatically rotates only your starred favorites every 10
+                seconds</span
+              >
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked="false"
+              aria-labelledby="autocycle-fav-label"
+              id="auto-cycle-fav-switch"
+              class="toggle-switch-btn"
+              onclick="toggleAutoCycleFavorites()"
             ></button>
           </div>
 
@@ -5354,7 +5496,11 @@
         },
         {
           icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="11" rx="7" ry="6"/><path d="M9.5 8.5a2 2 0 0 1 2.5-1"/><path d="M5 20h14"/></svg>',
-          desc: "Glossy cartoon ball that stretches in flight, squishes against panel edges, and shifts color on every bounce.",
+          desc: "Glossy cartoon ball that stretches at high speed, squishes directionally against panel edges, and slowly cycles colors.",
+        },
+        {
+          icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="5"/><circle cx="8.5" cy="14.5" r="5"/><circle cx="15.5" cy="14.5" r="5"/></svg>',
+          desc: "Three sweeping Red, Green, and Blue spotlights that blend additively into Yellow, Cyan, Magenta, and White when they cross.",
         },
       ];
 
@@ -5919,6 +6065,7 @@
           .replace(/\/+$/, "")
           .toLowerCase();
         if (
+          cleaned === "favorites" ||
           cleaned === "visualizers" ||
           cleaned === "clock" ||
           cleaned === "drawing" ||
@@ -6631,6 +6778,19 @@
               uiCache.autoCycle ? "true" : "false",
             );
         }
+        if (
+          requestTime > lastAutoCycleInteraction &&
+          typeof data.autoCycleFavorites === "boolean" &&
+          data.autoCycleFavorites !== uiCache.autoCycleFavorites
+        ) {
+          uiCache.autoCycleFavorites = !!data.autoCycleFavorites;
+          const acFavBtn = document.getElementById("auto-cycle-fav-switch");
+          if (acFavBtn)
+            acFavBtn.setAttribute(
+              "aria-checked",
+              uiCache.autoCycleFavorites ? "true" : "false",
+            );
+        }
 
         if (
           data.clock24Hour !== undefined &&
@@ -6898,6 +7058,105 @@
         });
       }
 
+      const FAVORITES_STORAGE_KEY = "aurora_favorites_v1";
+      const DEFAULT_FAVORITE_NAMES = [
+        "Blocks",
+        "Bioluminescence",
+        "Snowfall",
+        "Hero",
+        "Let There Be Lips",
+        "Dancing Bears",
+        "One Piece",
+        "Hedgehog",
+      ];
+      let favoriteIndices = null;
+
+      function ensureFavoritesInitialized(modes) {
+        if (favoriteIndices !== null) return favoriteIndices;
+        try {
+          const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              favoriteIndices = parsed.filter(
+                (i) => Number.isInteger(i) && i >= 0 && i < (modes ? modes.length : MODE_META.length)
+              );
+              return favoriteIndices;
+            }
+          }
+        } catch (e) {}
+
+        // First-time default favorites (Blocks first as overall default)
+        const defaults = [];
+        if (Array.isArray(modes) && modes.length > 0) {
+          DEFAULT_FAVORITE_NAMES.forEach((name) => {
+            const idx = modes.findIndex(
+              (m) => m && m.toLowerCase() === name.toLowerCase()
+            );
+            if (idx !== -1 && !defaults.includes(idx)) {
+              defaults.push(idx);
+            }
+          });
+        }
+        favoriteIndices = defaults;
+        try {
+          localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favoriteIndices));
+        } catch (e) {}
+        return favoriteIndices;
+      }
+
+      function isFavoriteMode(idx) {
+        return Array.isArray(favoriteIndices) && favoriteIndices.includes(idx);
+      }
+
+      function toggleFavorite(idx, event) {
+        if (event) event.stopPropagation();
+        if (!Array.isArray(favoriteIndices)) {
+          ensureFavoritesInitialized(modesList);
+        }
+        const pos = favoriteIndices.indexOf(idx);
+        const nowFav = pos === -1;
+        if (nowFav) {
+          favoriteIndices.push(idx);
+        } else {
+          favoriteIndices.splice(pos, 1);
+        }
+        try {
+          localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favoriteIndices));
+        } catch (e) {}
+
+        document.querySelectorAll(`.fav-star-btn[data-fav-idx="${idx}"]`).forEach((btn) => {
+          btn.classList.toggle("is-fav", nowFav);
+          btn.setAttribute("aria-pressed", nowFav ? "true" : "false");
+          btn.title = nowFav ? "Remove from Favorites" : "Add to Favorites";
+        });
+        renderFavoritesGrid(modesList, uiCache.modeColors || []);
+        if (uiCache.autoCycleFavorites) {
+          postSettings({ favoriteModes: favoriteIndices });
+        }
+      }
+
+      function renderFavoritesGrid(modes, modeColors) {
+        const favContainer = document.getElementById("modes-container-fav");
+        const emptyMsg = document.getElementById("fav-empty-msg");
+        if (!favContainer || !Array.isArray(modes)) return;
+        const favs = ensureFavoritesInitialized(modes);
+        favContainer.innerHTML = "";
+        if (favs.length === 0) {
+          if (emptyMsg) emptyMsg.hidden = false;
+          return;
+        }
+        if (emptyMsg) emptyMsg.hidden = true;
+        favs.forEach((idx) => {
+          if (idx >= 0 && idx < modes.length) {
+            const isClock = !!(modes[idx] && modes[idx].toLowerCase().includes("clock"));
+            const card = createModeCard(idx, modes[idx], modeColors, isClock);
+            card.id = `fav-mode-card-${idx}`;
+            favContainer.appendChild(card);
+          }
+        });
+      }
+
       function createModeCard(idx, modeName, modeColors, isClock) {
         const card = document.createElement("div");
         card.id = `mode-card-${idx}`;
@@ -6931,11 +7190,14 @@
         const hue = mc.hue || 0;
         const [r, g, b] = hueToRgb(hue);
         const css = `rgb(${r}, ${g}, ${b})`;
+        const isFav = isFavoriteMode(idx);
+        const starBtnHtml = `<button type="button" class="fav-star-btn ${isFav ? "is-fav" : ""}" data-fav-idx="${idx}" aria-pressed="${isFav ? "true" : "false"}" aria-label="Favorite ${modeName}" title="${isFav ? "Remove from Favorites" : "Add to Favorites"}" onclick="toggleFavorite(${idx}, event)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="${isFav ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>`;
 
         card.innerHTML = isClock
           ? `
                 <div class="mode-card-top">
                     <div class="mode-icon">${meta.icon}</div>
+                    ${starBtnHtml}
                     <span class="active-pill card-active-pill" role="img" aria-label="Active" title="Active"${isCardActive ? "" : " hidden"}></span>
                 </div>
                 <div>
@@ -6960,6 +7222,7 @@
                 <div class="mode-card-top">
                     <div class="mode-icon">${meta.icon}</div>
                     <div class="mode-name">${modeName}</div>
+                    ${starBtnHtml}
                     <span class="active-pill card-active-pill" role="img" aria-label="Active" title="Active"${isCardActive ? "" : " hidden"}></span>
                 </div>
                 <div class="mode-desc">${meta.desc}</div>
@@ -6981,6 +7244,8 @@
       }
 
       function buildModeGrids(modes, modeColors) {
+        ensureFavoritesInitialized(modes);
+        renderFavoritesGrid(modes, modeColors);
         const vizContainer = document.getElementById("modes-container-viz");
         const clockContainer = document.getElementById("modes-container-clock");
         if (vizContainer) {
@@ -7527,7 +7792,27 @@
         uiCache.autoCycle = next;
         const btn = document.getElementById("auto-cycle-switch");
         if (btn) btn.setAttribute("aria-checked", next ? "true" : "false");
+        if (next && uiCache.autoCycleFavorites) {
+          uiCache.autoCycleFavorites = false;
+          const favBtn = document.getElementById("auto-cycle-fav-switch");
+          if (favBtn) favBtn.setAttribute("aria-checked", "false");
+        }
         postSettings({ autoCycle: next });
+      }
+
+      function toggleAutoCycleFavorites() {
+        const next = !uiCache.autoCycleFavorites;
+        lastAutoCycleInteraction = Date.now();
+        uiCache.autoCycleFavorites = next;
+        const favBtn = document.getElementById("auto-cycle-fav-switch");
+        if (favBtn) favBtn.setAttribute("aria-checked", next ? "true" : "false");
+        if (next && uiCache.autoCycle) {
+          uiCache.autoCycle = false;
+          const btn = document.getElementById("auto-cycle-switch");
+          if (btn) btn.setAttribute("aria-checked", "false");
+        }
+        const favs = ensureFavoritesInitialized(modesList);
+        postSettings({ autoCycleFavorites: next, favoriteModes: favs });
       }
 
       // --- Daily Auto Power Off (Sleep Schedule) ---

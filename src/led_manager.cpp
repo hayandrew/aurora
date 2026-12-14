@@ -17,6 +17,9 @@ static bool drawingMode = false;
 static bool countdownMode = false;
 static VisualizerMode currentMode = MODE_BLOCKS;
 static bool autoCycleEnabled = false;
+static bool autoCycleFavoritesEnabled = false;
+static uint8_t favoriteModes[MODE_COUNT] = {0};
+static uint8_t favoriteModeCount = 0;
 static uint8_t currentBrightness = 102; // 40% (102/255)
 static bool modeUseHue[MODE_COUNT] = {false};
 static uint16_t modeHue[MODE_COUNT] = {0};
@@ -391,6 +394,9 @@ void update() {
             case MODE_BOUNCY_BALL:
                 drawBouncyBall();
                 break;
+            case MODE_SPOTLIGHTS:
+                drawSpotlights();
+                break;
             default:
                 FastLED.clear();
                 break;
@@ -525,6 +531,21 @@ void nextMode(bool saveToPrefs) {
     setMode((VisualizerMode)visualizerOrder[0], saveToPrefs);
 }
 
+void nextAutoCycleMode(bool saveToPrefs) {
+    if (autoCycleFavoritesEnabled && favoriteModeCount > 0) {
+        for (uint8_t i = 0; i < favoriteModeCount; i++) {
+            if (favoriteModes[i] == (uint8_t)currentMode) {
+                uint8_t nextIdx = favoriteModes[(i + 1) % favoriteModeCount];
+                setMode((VisualizerMode)nextIdx, saveToPrefs);
+                return;
+            }
+        }
+        setMode((VisualizerMode)favoriteModes[0], saveToPrefs);
+        return;
+    }
+    nextMode(saveToPrefs);
+}
+
 const char* getModeName(VisualizerMode mode) {
     switch (mode) {
         case MODE_WHITE_WAVEFORM:     return "Waveform";
@@ -565,6 +586,7 @@ const char* getModeName(VisualizerMode mode) {
         case MODE_TESLA_COIL:         return "Tesla Coil";
         case MODE_HEDGEHOG:           return "Hedgehog";
         case MODE_BOUNCY_BALL:        return "Bouncy Ball";
+        case MODE_SPOTLIGHTS:         return "Spotlights";
         // case MODE_NOISE:              return "Ambient Noise";
         // case MODE_FIRE_PORTAL:        return "Fire Portal";
         // case MODE_SUBSCRIBE:          return "Subscribe";
@@ -591,6 +613,9 @@ uint8_t getBrightness() {
 
 void setAutoCycle(bool enabled, bool saveToPrefs) {
     autoCycleEnabled = enabled;
+    if (enabled) {
+        autoCycleFavoritesEnabled = false;
+    }
     if (saveToPrefs) {
         SettingsManager::saveAutoCycle(autoCycleEnabled);
     }
@@ -598,6 +623,31 @@ void setAutoCycle(bool enabled, bool saveToPrefs) {
 
 bool getAutoCycle() {
     return autoCycleEnabled;
+}
+
+void setAutoCycleFavorites(bool enabled) {
+    autoCycleFavoritesEnabled = enabled;
+    if (enabled) {
+        setAutoCycle(false, true);
+    }
+}
+
+bool getAutoCycleFavorites() {
+    return autoCycleFavoritesEnabled;
+}
+
+void setFavoriteModes(const uint8_t* modes, uint8_t count) {
+    if (!modes) {
+        favoriteModeCount = 0;
+        return;
+    }
+    uint8_t n = 0;
+    for (uint8_t i = 0; i < count && n < MODE_COUNT; i++) {
+        if (modes[i] < MODE_COUNT) {
+            favoriteModes[n++] = modes[i];
+        }
+    }
+    favoriteModeCount = n;
 }
 
 void setModeUseHue(VisualizerMode mode, bool useHue, bool saveToPrefs) {

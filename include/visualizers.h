@@ -51,5 +51,6 @@ void drawTeslaCoil();
 void drawCountdown();
 void drawHedgehog();
 void drawBouncyBall();
+void drawSpotlights();
 
 #endif // VISUALIZERS_H

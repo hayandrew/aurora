@@ -42,10 +42,13 @@ static float scalePerp = 1.0f;
 // Wall squish state
 static WallSide squishWall = WALL_LEFT;
 static float squishT = 0.0f;
-static float squishDur = 0.13f;
+static float squishDur = 0.25f;
 static float squishAnchorX = 0.0f;
 static float squishAnchorY = 0.0f;
-static float squishDepth = 0.42f; // how flat it compresses (0..0.52)
+static float squishTanVel = 0.0f;  // tangential slide momentum from incoming angle
+static float squishTiltIn = 0.0f;  // incoming tilt angle relative to wall normal
+static float squishTiltOut = 0.0f; // outgoing launch tilt angle relative to wall normal
+static float squishDepth = 0.42f;  // how flat it compresses (0..0.52)
 
 // Impact edge flash
 static float impactFlash = 0.0f;
@@ -53,7 +56,8 @@ static WallSide impactWall = WALL_LEFT;
 static float impactCoord = 7.5f;
 static uint8_t impactHue = 0;
 
-// Ball color & smooth audio
+// Ball color (slow continuous cycle) & smooth audio
+static float huePhase = 0.0f;
 static uint8_t ballHue = 8;
 static float smoothEnergy = 0.0f;
 static float smoothBass = 0.0f;
@@ -64,11 +68,7 @@ static uint8_t trailHue[MATRIX_HEIGHT][MATRIX_WIDTH];
 
 static float getBaseRadius() {
     float minDim = (float)min((int)MATRIX_WIDTH, (int)MATRIX_HEIGHT);
-    return max(2.15f, minDim * 0.165f); // ~2.64px on 16x16, ~2.48px on 15x17
-}
-
-static void pickNextHue() {
-    ballHue = (uint8_t)(ballHue + 49 + random8(39));
+    return max(1.20f, minDim * 0.095f); // ~1.52px radius on 16x16, ~1.43px on 15x17
 }
 
 static void initBouncyBall() {
@@ -85,10 +85,11 @@ static void initBouncyBall() {
     vy = sinf(ang) * initSpeed;
     axisX = cosf(ang);
     axisY = sinf(ang);
-    scaleAlong = 1.15f;
-    scalePerp = 1.0f / scaleAlong;
+    scaleAlong = 1.0f;
+    scalePerp = 1.0f;
     state = STATE_FLYING;
-    ballHue = random8();
+    huePhase = (float)random8();
+    ballHue = (uint8_t)huePhase;
     impactFlash = 0.0f;
 
     for (int y = 0; y < MATRIX_HEIGHT; y++) {
@@ -104,9 +105,17 @@ static void beginWallSquish(WallSide wall, float baseR, float energy) {
     state = STATE_SQUISH;
     squishWall = wall;
     squishT = 0.0f;
-    // Higher energy = faster, snappier squish with deeper compression & stronger rebound
-    squishDur = constrain(0.145f - energy * 0.048f, 0.088f, 0.150f);
-    squishDepth = constrain(0.36f + energy * 0.18f, 0.34f, 0.52f);
+    // Directional physics: incoming normal vs tangential components shape the squish
+    float inSpeed = sqrtf(vx * vx + vy * vy);
+    float normSpeed = (wall == WALL_LEFT || wall == WALL_RIGHT) ? fabsf(vx) : fabsf(vy);
+    float normRatio = (inSpeed > 0.01f) ? constrain(normSpeed / inSpeed, 0.30f, 1.0f) : 0.7f;
+
+    // Expressive cartoon squish; head-on hits compress deeper than glancing hits
+    squishDur = constrain(0.21f - energy * 0.07f, 0.13f, 0.22f);
+    squishDepth = constrain((0.28f + energy * 0.16f) * (0.65f + 0.45f * normRatio), 0.24f, 0.52f);
+
+    // Carry tangential slide velocity along the wall during contact
+    squishTanVel = ((wall == WALL_LEFT || wall == WALL_RIGHT) ? vy : vx) * 0.42f;
 
     // Reflect velocity & add slight cartoon angle variation so it explores the whole panel
     float rvx = vx;
@@ -131,17 +140,32 @@ static void beginWallSquish(WallSide wall, float baseR, float energy) {
         ny /= nLen;
     }
 
-    // Target launch speed scales with audio energy (quiet = gentle ambient bounce, loud = energetic launch)
-    float targetSpeed = 10.0f + energy * 16.5f + smoothBass * 4.5f;
-    nextVx = nx * targetSpeed;
-    nextVy = ny * targetSpeed;
+    // Brisk rebound launch speed off the wall; audio boosts launch burst further
+    float launchSpeed = 21.0f + energy * 16.0f + smoothBass * 5.0f;
+    nextVx = nx * launchSpeed;
+    nextVy = ny * launchSpeed;
+
+    // Compute incoming & outgoing oblique tilt angles relative to the wall normal
+    // so the ball visibly leans into the impact from its arrival direction and coils into launch
+    if (wall == WALL_LEFT) {
+        squishTiltIn  = constrain(atan2f(vy, max(0.5f, -vx)) * 0.45f, -0.52f, 0.52f);
+        squishTiltOut = constrain(atan2f(nextVy, max(0.5f, nextVx)) * 0.45f, -0.52f, 0.52f);
+    } else if (wall == WALL_RIGHT) {
+        squishTiltIn  = constrain(atan2f(vy, max(0.5f, vx)) * 0.45f, -0.52f, 0.52f);
+        squishTiltOut = constrain(atan2f(nextVy, max(0.5f, -nextVx)) * 0.45f, -0.52f, 0.52f);
+    } else if (wall == WALL_TOP) {
+        squishTiltIn  = constrain(atan2f(vx, max(0.5f, -vy)) * 0.45f, -0.52f, 0.52f);
+        squishTiltOut = constrain(atan2f(nextVx, max(0.5f, nextVy)) * 0.45f, -0.52f, 0.52f);
+    } else {
+        squishTiltIn  = constrain(atan2f(vx, max(0.5f, vy)) * 0.45f, -0.52f, 0.52f);
+        squishTiltOut = constrain(atan2f(nextVx, max(0.5f, -nextVy)) * 0.45f, -0.52f, 0.52f);
+    }
 
     // Anchor center along the tangent axis; normal axis will press flush against the wall edge
-    squishAnchorX = constrain(bx, baseR * 0.8f, (float)(MATRIX_WIDTH - 1) - baseR * 0.8f);
-    squishAnchorY = constrain(by, baseR * 0.8f, (float)(MATRIX_HEIGHT - 1) - baseR * 0.8f);
+    squishAnchorX = constrain(bx, baseR * 0.75f, (float)(MATRIX_WIDTH - 1) - baseR * 0.75f);
+    squishAnchorY = constrain(by, baseR * 0.75f, (float)(MATRIX_HEIGHT - 1) - baseR * 0.75f);
 
-    // Shift to a new vibrant color & trigger brief wall-edge impact flash
-    pickNextHue();
+    // Trigger brief wall-edge impact flash in current slowly-cycling hue
     impactFlash = 0.72f + energy * 0.28f;
     impactWall = wall;
     impactCoord = (wall == WALL_LEFT || wall == WALL_RIGHT) ? squishAnchorY : squishAnchorX;
@@ -184,6 +208,11 @@ void drawBouncyBall() {
     const float maxX = (float)(MATRIX_WIDTH - 1);
     const float maxY = (float)(MATRIX_HEIGHT - 1);
 
+    // Slowly cycle ball color continuously over time (~34s per full spectrum)
+    huePhase += dt * 7.5f;
+    if (huePhase >= 256.0f) huePhase -= 256.0f;
+    ballHue = (uint8_t)huePhase;
+
     // Decay subtle motion trail & impact flash (linear decay, zero expf for ESP32-C3)
     float trailDecay = max(0.0f, 1.0f - dt * 9.5f);
     for (int y = 0; y < MATRIX_HEIGHT; y++) {
@@ -197,15 +226,16 @@ void drawBouncyBall() {
 
     // Update cartoon physics
     if (state == STATE_FLYING) {
-        // Gently steer speed toward audio-driven target speed in flight
+        // Decelerate smoothly across the panel after a brisk wall rebound, with a floor so it never stalls
         float curSpeed = sqrtf(vx * vx + vy * vy);
-        float targetSpeed = 10.0f + smoothEnergy * 16.5f + smoothBass * 3.5f;
+        float minSpeed = 5.5f + smoothEnergy * 3.5f;
         if (curSpeed > 0.01f) {
-            float blendedSpeed = curSpeed + (targetSpeed - curSpeed) * min(1.0f, dt * 4.5f);
-            float ratio = blendedSpeed / curSpeed;
+            float drag = max(0.0f, 1.0f - dt * 2.2f);
+            float newSpeed = max(minSpeed, curSpeed * drag);
+            float ratio = newSpeed / curSpeed;
             vx *= ratio;
             vy *= ratio;
-            curSpeed = blendedSpeed;
+            curSpeed = newSpeed;
             axisX = vx / curSpeed;
             axisY = vy / curSpeed;
         }
@@ -213,10 +243,10 @@ void drawBouncyBall() {
         bx += vx * dt;
         by += vy * dt;
 
-        // Elongate along flight direction proportionally to speed & sound energy (area-preserving)
-        float speedNorm = constrain((curSpeed - 7.0f) / 22.0f, 0.0f, 1.0f);
-        float targetStretch = 1.12f + speedNorm * (0.34f + smoothEnergy * 0.22f);
-        float spring = min(1.0f, dt * 14.0f);
+        // Stay round at normal speeds; only elongate when moving fast
+        float fastNorm = constrain((curSpeed - 14.0f) / 15.0f, 0.0f, 1.0f);
+        float targetStretch = 1.0f + fastNorm * (0.48f + smoothEnergy * 0.18f);
+        float spring = min(1.0f, dt * 12.0f);
         scaleAlong += (targetStretch - scaleAlong) * spring;
         scalePerp = 1.0f / max(0.65f, scaleAlong);
 
@@ -241,7 +271,7 @@ void drawBouncyBall() {
     if (state == STATE_SQUISH) {
         squishT += dt / squishDur;
         if (squishT >= 1.0f) {
-            // Launch off the wall with gathered momentum and immediate elongation!
+            // Launch off the wall with gathered momentum; only stretch if launching fast
             vx = nextVx;
             vy = nextVy;
             float spd = sqrtf(vx * vx + vy * vy);
@@ -249,7 +279,8 @@ void drawBouncyBall() {
                 axisX = vx / spd;
                 axisY = vy / spd;
             }
-            scaleAlong = 1.38f + smoothEnergy * 0.22f;
+            float launchFast = constrain((spd - 14.0f) / 15.0f, 0.0f, 1.0f);
+            scaleAlong = 1.0f + launchFast * (0.42f + smoothEnergy * 0.18f);
             scalePerp = 1.0f / scaleAlong;
             state = STATE_FLYING;
         } else {
@@ -258,23 +289,35 @@ void drawBouncyBall() {
             float scaleNormal = 1.0f - squishDepth * compress;
             float scaleTangent = 1.0f / max(0.45f, scaleNormal);
 
-            // Align ellipse axes with the wall normal so it squishes flat against the panel edge
+            // Tilt axis from incoming impact direction -> flat at peak compression -> outgoing launch direction
+            float tiltAng = (squishT < 0.5f)
+                                ? (squishTiltIn * (1.0f - squishT * 2.0f))
+                                : (squishTiltOut * ((squishT - 0.5f) * 2.0f));
+            float ct = cosf(tiltAng);
+            float st = sinf(tiltAng);
+
+            // Gentle damped tangential slide along the wall carrying incoming momentum
+            float slideFactor = max(0.0f, 1.0f - squishT * 0.85f);
+            float slideStep = squishTanVel * slideFactor * dt;
+
             if (squishWall == WALL_LEFT || squishWall == WALL_RIGHT) {
-                axisX = 1.0f;
-                axisY = 0.0f;
+                axisX = ct;
+                axisY = (squishWall == WALL_LEFT) ? -st : st;
                 scaleAlong = scaleNormal;
                 scalePerp = scaleTangent;
                 float rNorm = baseR * scaleNormal;
-                bx = (squishWall == WALL_LEFT) ? (rNorm - 0.38f) : (maxX + 0.38f - rNorm);
+                squishAnchorY = constrain(squishAnchorY + slideStep, baseR * 0.75f, maxY - baseR * 0.75f);
+                bx = (squishWall == WALL_LEFT) ? (rNorm - 0.35f) : (maxX + 0.35f - rNorm);
                 by = squishAnchorY;
             } else {
-                axisX = 0.0f;
-                axisY = 1.0f;
+                axisX = (squishWall == WALL_TOP) ? -st : st;
+                axisY = ct;
                 scaleAlong = scaleNormal;
                 scalePerp = scaleTangent;
                 float rNorm = baseR * scaleNormal;
+                squishAnchorX = constrain(squishAnchorX + slideStep, baseR * 0.75f, maxX - baseR * 0.75f);
                 bx = squishAnchorX;
-                by = (squishWall == WALL_TOP) ? (rNorm - 0.38f) : (maxY + 0.38f - rNorm);
+                by = (squishWall == WALL_TOP) ? (rNorm - 0.35f) : (maxY + 0.35f - rNorm);
             }
         }
     }
@@ -284,7 +327,7 @@ void drawBouncyBall() {
     const float ry = baseR * scalePerp;
     const float invRx = 1.0f / max(0.5f, rx);
     const float invRy = 1.0f / max(0.5f, ry);
-    const float aaWidth = 0.58f / max(0.8f, min(rx, ry));
+    const float aaWidth = 0.52f / max(0.75f, min(rx, ry));
     const float e2In = max(0.05f, (1.0f - aaWidth * 0.45f) * (1.0f - aaWidth * 0.45f));
     const float e2Out = (1.0f + aaWidth) * (1.0f + aaWidth);
     const float invAaSpan = 1.0f / max(0.01f, e2Out - e2In);

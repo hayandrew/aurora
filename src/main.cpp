@@ -339,7 +339,8 @@ void loop() {
                      currentMode == MODE_BLOCKS ||
                      currentMode == MODE_TESLA_COIL ||
                      currentMode == MODE_HEDGEHOG ||
-                     currentMode == MODE_BOUNCY_BALL);
+                     currentMode == MODE_BOUNCY_BALL ||
+                     currentMode == MODE_SPOTLIGHTS);
     if (!isDrawing && !isCountdown && !isAnimated && needsFft) {
       unsigned long nowFft = millis();
       if (FFT_MIN_INTERVAL_MS == 0 || (nowFft - lastFftMs >= FFT_MIN_INTERVAL_MS)) {
@@ -367,10 +368,11 @@ void loop() {
     lastModeSwitch = millis();
   }
 
-  if (!isDrawing && !isCountdown && !LEDManager::isClockMode(currentMode) && LEDManager::getAutoCycle() &&
+  if (!isDrawing && !isCountdown && !LEDManager::isClockMode(currentMode) &&
+      (LEDManager::getAutoCycle() || LEDManager::getAutoCycleFavorites()) &&
       (millis() - lastModeSwitch >= AUTO_CYCLE_INTERVAL_MS)) {
     lastModeSwitch = millis();
-    LEDManager::nextMode(false);
+    LEDManager::nextAutoCycleMode(false);
   } else if (isDrawing && LEDManager::getDrawingAutoCycle()) {
     unsigned long now = millis();
     unsigned long lastEdit = LEDManager::getLastDrawingActivityMs();

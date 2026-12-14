@@ -39,6 +39,7 @@ static const VisualizerMode DEFAULT_VISUALIZER_ORDER[] = {
     MODE_TESLA_COIL,
     MODE_HEDGEHOG,
     MODE_BOUNCY_BALL,
+    MODE_SPOTLIGHTS,
 };
 
 static constexpr uint8_t DEFAULT_VISUALIZER_ORDER_COUNT =
