@@ -50,5 +50,6 @@ void drawBlocks();
 void drawTeslaCoil();
 void drawCountdown();
 void drawHedgehog();
+void drawBouncyBall();
 
 #endif // VISUALIZERS_H

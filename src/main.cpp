@@ -338,7 +338,8 @@ void loop() {
                      currentMode == MODE_DIAGNOSTIC_HEART ||
                      currentMode == MODE_BLOCKS ||
                      currentMode == MODE_TESLA_COIL ||
-                     currentMode == MODE_HEDGEHOG);
+                     currentMode == MODE_HEDGEHOG ||
+                     currentMode == MODE_BOUNCY_BALL);
     if (!isDrawing && !isCountdown && !isAnimated && needsFft) {
       unsigned long nowFft = millis();
       if (FFT_MIN_INTERVAL_MS == 0 || (nowFft - lastFftMs >= FFT_MIN_INTERVAL_MS)) {

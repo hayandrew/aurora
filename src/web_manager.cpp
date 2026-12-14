@@ -517,7 +517,7 @@ void init() {
             } else if (srcStr == "Animated") {
                 LEDManager::setDrawingMode(false);
                 LEDManager::setAnimatedMode(true);
-            } else if (srcStr == "Drawing") {
+            } else if (srcStr == "Drawings" || srcStr == "Drawing") {
                 LEDManager::setDrawingMode(true);
             }
         }

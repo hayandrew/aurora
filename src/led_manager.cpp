@@ -388,6 +388,9 @@ void update() {
             case MODE_HEDGEHOG:
                 drawHedgehog();
                 break;
+            case MODE_BOUNCY_BALL:
+                drawBouncyBall();
+                break;
             default:
                 FastLED.clear();
                 break;
@@ -503,7 +506,7 @@ void setSource(SourceMode source, bool saveToPrefs) {
 const char* getSourceName(SourceMode source) {
     switch (source) {
         case SOURCE_SOUND:    return "Sound";
-        case SOURCE_DRAWING:  return "Drawing";
+        case SOURCE_DRAWING:  return "Drawings";
         case SOURCE_ANIMATED: return "Animated";
         default:              return "Unknown";
     }
@@ -561,6 +564,7 @@ const char* getModeName(VisualizerMode mode) {
         case MODE_BLOCKS:             return "Blocks";
         case MODE_TESLA_COIL:         return "Tesla Coil";
         case MODE_HEDGEHOG:           return "Hedgehog";
+        case MODE_BOUNCY_BALL:        return "Bouncy Ball";
         // case MODE_NOISE:              return "Ambient Noise";
         // case MODE_FIRE_PORTAL:        return "Fire Portal";
         // case MODE_SUBSCRIBE:          return "Subscribe";

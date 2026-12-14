@@ -55,6 +55,7 @@ enum VisualizerMode {
     MODE_BLOCKS,
     MODE_TESLA_COIL,
     MODE_HEDGEHOG,
+    MODE_BOUNCY_BALL,
     // MODE_NOISE,
     // MODE_FIRE_PORTAL,
     // MODE_SUBSCRIBE,
