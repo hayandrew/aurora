@@ -232,8 +232,8 @@ void drawTheAbyss() {
             continue;
         }
 
-        // Deposit 3 delicate swaying tentacle emitters just below the contracting bell rim
-        float tentacleLum = (0.36f + thrust * 0.34f) * (animated ? 1.0f : (0.75f + smoothEnergy * 1.15f)) * dt * 6.5f;
+        // Deposit 3 delicate, translucent swaying tentacle emitters just below the contracting bell rim
+        float tentacleLum = (0.13f + thrust * 0.13f) * (animated ? 1.0f : (0.70f + smoothEnergy * 0.95f)) * dt * 4.8f;
         for (int t = -1; t <= 1; t++) {
             float sway = sinf(j.pulsePhase + (float)t * 1.3f) * 0.38f;
             float tx = j.x + (float)t * 0.72f * j.scale + sway;

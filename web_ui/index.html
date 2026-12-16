@@ -944,11 +944,6 @@
         background: rgba(148, 163, 184, 0.12);
         border-color: rgba(148, 163, 184, 0.22);
       }
-      @media (min-width: 641px) {
-        .home-grid .nav-tile[data-tile="settings"] {
-          grid-column: 1 / -1;
-        }
-      }
 
       .nav-tile.is-active[data-tile="visualizers"] {
         border-color: rgba(var(--accent-primary-rgb), 0.65);
@@ -3517,6 +3512,26 @@
           hidden
         >
           <a
+            href="#/favorites"
+            class="header-nav-item"
+            data-nav-page="favorites"
+            onclick="handleHeaderNavClick(event, 'favorites')"
+          >
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            >
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <span>Favorites</span>
+          </a>
+          <a
             href="#/visualizers"
             class="header-nav-item"
             data-nav-page="visualizers"
@@ -3963,18 +3978,75 @@
       <!-- Favorites Page (#/favorites) -->
       <section
         id="page-favorites"
-        class="page-view"
+        class="page-view card"
         hidden
         tabindex="-1"
         aria-label="Favorites"
       >
-        <div class="page-head">
-          <div class="page-head-left">
-            <h2 class="page-title">Favorites</h2>
-            <p class="page-subtitle">
-              Your starred visualizers and clock faces. Tap ★ on any card to add or remove.
-            </p>
+        <div class="page-section-head">
+          <div class="topbar-heading-group">
+            <button
+              type="button"
+              class="back-btn"
+              onclick="navigateTo('home')"
+              aria-label="Back to Home"
+              title="Back to Home"
+            >
+              <svg
+                aria-hidden="true"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M19 12H5" />
+                <path d="M12 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <span class="topbar-icon" style="color:#facc15; background:rgba(250,204,21,0.14); border-color:rgba(250,204,21,0.28);" aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              >
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+            </span>
+            <h2 class="section-title" style="margin: 0">Favorites</h2>
           </div>
+          <button
+            type="button"
+            class="btn-secondary"
+            id="fav-reorder-btn"
+            onclick="toggleFavReorderMode()"
+            aria-pressed="false"
+            title="Reorder Favorites"
+            style="display:inline-flex; align-items:center; gap:6px; padding:7px 12px; font-size:0.82rem; border-radius:10px;"
+          >
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M7 15l5 5 5-5" />
+              <path d="M7 9l5-5 5 5" />
+            </svg>
+            <span>Reorder</span>
+          </button>
         </div>
         <div class="modes-grid" id="modes-container-fav"></div>
         <p id="fav-empty-msg" class="page-subtitle" hidden style="text-align:center; padding: 32px 12px;">
@@ -5739,7 +5811,15 @@
             list.push(i);
           }
         }
-        return list;
+        const favs =
+          typeof ensureFavoritesInitialized === "function"
+            ? ensureFavoritesInitialized(modesList)
+            : [];
+        if (favs.length === 0) return list;
+        return [
+          ...favs.filter((idx) => seen.has(idx)),
+          ...list.filter((idx) => !favs.includes(idx)),
+        ];
       }
 
       function sameOrderArrays(a, b) {
@@ -6264,6 +6344,7 @@
 
         const pages = [
           "home",
+          "favorites",
           "visualizers",
           "clock",
           "drawing",
@@ -7058,7 +7139,7 @@
         });
       }
 
-      const FAVORITES_STORAGE_KEY = "aurora_favorites_v1";
+      const FAVORITES_STORAGE_KEY = "aurora_favorites_v3";
       const DEFAULT_FAVORITE_NAMES = [
         "Blocks",
         "Bioluminescence",
@@ -7073,13 +7154,14 @@
 
       function ensureFavoritesInitialized(modes) {
         if (favoriteIndices !== null) return favoriteIndices;
+        if (!Array.isArray(modes) || modes.length === 0) return [];
         try {
           const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed)) {
               favoriteIndices = parsed.filter(
-                (i) => Number.isInteger(i) && i >= 0 && i < (modes ? modes.length : MODE_META.length)
+                (i) => Number.isInteger(i) && i >= 0 && i < modes.length
               );
               return favoriteIndices;
             }
@@ -7136,6 +7218,33 @@
         }
       }
 
+      let favReorderMode = false;
+
+      function toggleFavReorderMode() {
+        favReorderMode = !favReorderMode;
+        const btn = document.getElementById("fav-reorder-btn");
+        if (btn) btn.setAttribute("aria-pressed", favReorderMode ? "true" : "false");
+        renderFavoritesGrid(modesList, uiCache.modeColors || []);
+      }
+
+      function moveFavorite(idx, delta, event) {
+        if (event) event.stopPropagation();
+        const favs = ensureFavoritesInitialized(modesList);
+        const pos = favs.indexOf(idx);
+        const nextPos = pos + delta;
+        if (pos === -1 || nextPos < 0 || nextPos >= favs.length) return;
+        const tmp = favs[pos];
+        favs[pos] = favs[nextPos];
+        favs[nextPos] = tmp;
+        try {
+          localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favs));
+        } catch (e) {}
+        buildModeGrids(modesList, uiCache.modeColors || []);
+        if (uiCache.autoCycleFavorites) {
+          postSettings({ favoriteModes: favs });
+        }
+      }
+
       function renderFavoritesGrid(modes, modeColors) {
         const favContainer = document.getElementById("modes-container-fav");
         const emptyMsg = document.getElementById("fav-empty-msg");
@@ -7147,11 +7256,18 @@
           return;
         }
         if (emptyMsg) emptyMsg.hidden = true;
-        favs.forEach((idx) => {
+        favs.forEach((idx, pos) => {
           if (idx >= 0 && idx < modes.length) {
             const isClock = !!(modes[idx] && modes[idx].toLowerCase().includes("clock"));
             const card = createModeCard(idx, modes[idx], modeColors, isClock);
             card.id = `fav-mode-card-${idx}`;
+            if (favReorderMode) {
+              const bar = document.createElement("div");
+              bar.style.cssText = "display:flex; gap:6px; margin-top:8px; justify-content:flex-end;";
+              bar.onclick = (e) => e.stopPropagation();
+              bar.innerHTML = `<button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.78rem;" ${pos === 0 ? "disabled" : ""} onclick="moveFavorite(${idx}, -1, event)" aria-label="Move up">▲</button><button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.78rem;" ${pos === favs.length - 1 ? "disabled" : ""} onclick="moveFavorite(${idx}, 1, event)" aria-label="Move down">▼</button>`;
+              card.appendChild(bar);
+            }
             favContainer.appendChild(card);
           }
         });
@@ -7250,7 +7366,13 @@
         const clockContainer = document.getElementById("modes-container-clock");
         if (vizContainer) {
           vizContainer.innerHTML = "";
-          getDisplayedVisualizerIndices().forEach((idx) => {
+          const allViz = getDisplayedVisualizerIndices();
+          const favs = ensureFavoritesInitialized(modes);
+          const orderedViz = [
+            ...favs.filter((idx) => allViz.includes(idx)),
+            ...allViz.filter((idx) => !favs.includes(idx)),
+          ];
+          orderedViz.forEach((idx) => {
             vizContainer.appendChild(
               createModeCard(idx, modes[idx], modeColors, false),
             );
