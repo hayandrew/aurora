@@ -52,6 +52,7 @@ void drawCountdown();
 void drawHedgehog();
 void drawBouncyBall();
 void drawSpotlights();
-void drawTurbo84();
+void drawTieFighters();
+void drawPong();
 
 #endif // VISUALIZERS_H

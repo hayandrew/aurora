@@ -40,7 +40,8 @@ static const VisualizerMode DEFAULT_VISUALIZER_ORDER[] = {
     MODE_HEDGEHOG,
     MODE_BOUNCY_BALL,
     MODE_SPOTLIGHTS,
-    MODE_TURBO_84,
+    MODE_TIE_FIGHTERS,
+    MODE_PONG,
 };
 
 static constexpr uint8_t DEFAULT_VISUALIZER_ORDER_COUNT =

@@ -397,8 +397,11 @@ void update() {
             case MODE_SPOTLIGHTS:
                 drawSpotlights();
                 break;
-            case MODE_TURBO_84:
-                drawTurbo84();
+            case MODE_TIE_FIGHTERS:
+                drawTieFighters();
+                break;
+            case MODE_PONG:
+                drawPong();
                 break;
             default:
                 FastLED.clear();
@@ -590,7 +593,8 @@ const char* getModeName(VisualizerMode mode) {
         case MODE_HEDGEHOG:           return "Hedgehog";
         case MODE_BOUNCY_BALL:        return "Bouncy Ball";
         case MODE_SPOTLIGHTS:         return "Spotlights";
-        case MODE_TURBO_84:           return "Turbo 84";
+        case MODE_TIE_FIGHTERS:       return "TIE Fighters";
+        case MODE_PONG:               return "Pong";
         // case MODE_NOISE:              return "Ambient Noise";
         // case MODE_FIRE_PORTAL:        return "Fire Portal";
         // case MODE_SUBSCRIBE:          return "Subscribe";
