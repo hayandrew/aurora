@@ -57,6 +57,7 @@ enum VisualizerMode {
     MODE_HEDGEHOG,
     MODE_BOUNCY_BALL,
     MODE_SPOTLIGHTS,
+    MODE_TURBO_84,
     // MODE_NOISE,
     // MODE_FIRE_PORTAL,
     // MODE_SUBSCRIBE,

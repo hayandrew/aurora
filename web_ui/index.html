@@ -5574,6 +5574,10 @@
           icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="5"/><circle cx="8.5" cy="14.5" r="5"/><circle cx="15.5" cy="14.5" r="5"/></svg>',
           desc: "Three sweeping Red, Green, and Blue spotlights that blend additively into Yellow, Cyan, Magenta, and White when they cross.",
         },
+        {
+          icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l4-10h8l4 10"/><path d="M12 10v10"/><path d="M2 14h20"/></svg>',
+          desc: "1980s pseudo-3D arcade racer with winding synthwave roads, sunset mountains, and autonomous traffic overtaking.",
+        },
       ];
 
       // 24 common world timezones with DST-aware POSIX TZ strings
@@ -7102,24 +7106,28 @@
       function applyHueVisuals(idx, hueDeg) {
         const [r, g, b] = hueToRgb(hueDeg);
         const css = `rgb(${r}, ${g}, ${b})`;
-        const slider = document.getElementById(`hue-slider-${idx}`);
-        const swatch = document.getElementById(`hue-swatch-${idx}`);
-        const rgbTxt = document.getElementById(`hue-rgb-${idx}`);
-        if (slider) {
+        document.querySelectorAll(`[id="hue-slider-${idx}"]`).forEach((slider) => {
           if (!isDraggingHue[idx]) slider.value = hueDeg;
           slider.style.setProperty("--hue-color", css);
-        }
-        if (swatch) swatch.style.background = css;
-        if (rgbTxt) rgbTxt.innerText = `RGB(${r}, ${g}, ${b})`;
+        });
+        document.querySelectorAll(`[id="hue-swatch-${idx}"]`).forEach((swatch) => {
+          swatch.style.background = css;
+        });
+        document.querySelectorAll(`[id="hue-rgb-${idx}"]`).forEach((rgbTxt) => {
+          rgbTxt.innerText = `RGB(${r}, ${g}, ${b})`;
+        });
       }
 
       function applyUseHueVisuals(idx, useHue) {
-        const sw = document.getElementById(`use-hue-${idx}`);
-        const wrap = document.getElementById(`hue-wrap-${idx}`);
-        const lbl = document.getElementById(`color-label-${idx}`);
-        if (sw) sw.setAttribute("aria-checked", useHue ? "true" : "false");
-        if (wrap) wrap.classList.toggle("visible", useHue);
-        if (lbl) lbl.classList.toggle("hue-active", useHue);
+        document.querySelectorAll(`[id="use-hue-${idx}"]`).forEach((sw) => {
+          sw.setAttribute("aria-checked", useHue ? "true" : "false");
+        });
+        document.querySelectorAll(`[id="hue-wrap-${idx}"]`).forEach((wrap) => {
+          wrap.classList.toggle("visible", useHue);
+        });
+        document.querySelectorAll(`[id="color-label-${idx}"]`).forEach((lbl) => {
+          lbl.classList.toggle("hue-active", useHue);
+        });
       }
 
       function syncModeColorsUI(modeColors, requestTime) {
