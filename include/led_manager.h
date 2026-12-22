@@ -67,9 +67,8 @@ enum VisualizerMode {
     MODE_PONG,
     MODE_GOLDEN_RELIC,
     MODE_MOON_ROSE,
-    // MODE_NOISE,
-    // MODE_FIRE_PORTAL,
-    // MODE_SUBSCRIBE,
+    MODE_NOISE,
+    MODE_FIRE_PORTAL,
     MODE_COUNT // Keeps track of total modes
 };
 

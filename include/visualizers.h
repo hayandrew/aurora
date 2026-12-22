@@ -21,7 +21,6 @@ void drawMarioRun();
 void drawLavaLamp();
 void drawAudioParticles();
 void drawWhiteWaveform();
-void drawSubscribe();
 void drawClock();
 void drawFireplace();
 void drawEyes();

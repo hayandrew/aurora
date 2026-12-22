@@ -433,36 +433,36 @@
     padding: 10px 12px;
   }
 
-  /* Visualizer Table (2 columns of 8) */
+  /* Visualizer Table (3 columns for 36 modes) */
   .viz-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px 12px;
-    margin-top: 6px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px 7px;
+    margin-top: 5px;
   }
   .viz-row {
     display: block;
-    padding: 5.5px 9px;
-    border-radius: 7px;
+    padding: 3.5px 6px;
+    border-radius: 6px;
     background: #ffffff;
     border: 1px solid var(--border);
-    font-size: 8.1pt;
-    line-height: 1.34;
+    font-size: 6.9pt;
+    line-height: 1.24;
   }
   .viz-name {
     font-weight: 700;
     color: var(--ink);
-    margin-right: 4px;
+    margin-right: 2px;
   }
   .viz-badge {
-    font-size: 6.5pt;
+    font-size: 5.8pt;
     font-weight: 800;
     text-transform: uppercase;
-    padding: 1px 5px;
-    border-radius: 4px;
+    padding: 0.5px 4px;
+    border-radius: 3px;
     background: #dbeafe;
     color: #1d4ed8;
-    margin-left: 3px;
+    margin-left: 2px;
   }
   .viz-desc {
     color: var(--muted);
@@ -646,14 +646,15 @@
       <div class="hero-sub">256 Wall LED Visualizer &mdash; Quick Start &amp; User Guide</div>
       <p class="hero-desc">
         A 16&times;16 Wi-Fi controlled LED light canvas with live sound-reactive visualizers,
-        autonomous Animated mode, 6 modern clock faces, and an interactive pixel drawing board.
+        autonomous Animated mode, 6 modern clock faces, interactive pixel drawings, and a
+        visual countdown timer.
       </p>
       <div class="spec-pills">
         <span class="spec-pill">256 RGB LEDs (16&times;16)</span>
-        <span class="spec-pill">2.4 GHz Wi-Fi Web App</span>
-        <span class="spec-pill">16 Visualizers</span>
+        <span class="spec-pill">36 Visualizers</span>
         <span class="spec-pill">6 Clock Faces</span>
         <span class="spec-pill">8 Drawing Slots</span>
+        <span class="spec-pill">Countdown &amp; Favorites</span>
       </div>
     </div>
   </div>
@@ -790,7 +791,7 @@
 
   <h2 class="section-h"><span class="section-bar"></span>2. Control Center Header &amp; Quick Navigation</h2>
   <p style="font-size: 8.7pt; margin-bottom: 8px;">
-    The sticky top header stays accessible from every page (Home, Visualizers, Clock, Drawing, and Settings) and gives you one-tap control over power, modes, brightness, and mic sensitivity:
+    The sticky top header stays accessible from every page (Home, Favorites, Visualizers, Clock, Drawings, Countdown, and Settings) and gives you one-tap control over power, modes, brightness, and mic sensitivity:
   </p>
 
   <div class="ui-mockup">
@@ -837,11 +838,10 @@
   <h2 class="section-h"><span class="section-bar"></span>3. Selecting &amp; Customizing Visualizers</h2>
   <div class="two-col" style="margin-bottom: 10px;">
     <div class="card">
-      <h3 class="sub-h">Switching Visualizers</h3>
+      <h3 class="sub-h">Switching, Favorites &amp; Reordering</h3>
       <ul class="compact">
-        <li>From Home, tap <strong>Visualizers</strong> to browse all 16 modes.</li>
-        <li>Tap any card to switch immediately &mdash; an <strong>Active</strong> badge highlights what's playing on the wall.</li>
-        <li>Use the header <strong>&lsaquo;</strong> and <strong>&rsaquo;</strong> buttons anytime for rapid browsing.</li>
+        <li>From Home, tap <strong>Visualizers</strong> to browse all 36 modes; tap any card to play immediately.</li>
+        <li>Tap <strong>&#9733;</strong> on any visualizer or clock card to save it to <strong>Favorites</strong>, and tap <strong>Reorder</strong> in Favorites or Settings to customize playback order.</li>
       </ul>
     </div>
     <div class="card">
@@ -854,24 +854,44 @@
     </div>
   </div>
 
-  <h3 class="sub-h" style="margin-bottom: 2px;">Included Visualizers (In Listed Order)</h3>
+  <h3 class="sub-h" style="margin-bottom: 2px;">Included Visualizers (In Default Order)</h3>
   <div class="viz-grid">
-    <div class="viz-row"><span class="viz-name">Snowfall <span class="viz-badge">Default</span></span><span class="viz-desc">&mdash; Multi-layer winter snow drifting in a gentle breeze.</span></div>
-    <div class="viz-row"><span class="viz-name">Hero</span><span class="viz-desc">&mdash; Classic 8-bit green-tunic hero marching to live sound.</span></div>
-    <div class="viz-row"><span class="viz-name">Sparkles</span><span class="viz-desc">&mdash; Twinkling multi-color stars with occasional hero bursts.</span></div>
-    <div class="viz-row"><span class="viz-name">Fireworks</span><span class="viz-desc">&mdash; Rising comet shells bursting into colorful showers.</span></div>
-    <div class="viz-row"><span class="viz-name">Starfield</span><span class="viz-desc">&mdash; 3D perspective stars accelerating into warp surges.</span></div>
-    <div class="viz-row"><span class="viz-name">Eyes</span><span class="viz-desc">&mdash; Expressive glowing eyes that glance, blink, and perk up.</span></div>
-    <div class="viz-row"><span class="viz-name">Fireplace</span><span class="viz-desc">&mdash; Cozy sculpted hearth flames and rising ember sparks.</span></div>
-    <div class="viz-row"><span class="viz-name">Plumber</span><span class="viz-desc">&mdash; Classic 8-bit pixel runner sprinting in rhythm.</span></div>
-    <div class="viz-row"><span class="viz-name">Pulsing Tunnel</span><span class="viz-desc">&mdash; Atmospheric 3D twisting tunnel with variable rings.</span></div>
-    <div class="viz-row"><span class="viz-name">Linear Spectrum</span><span class="viz-desc">&mdash; 16-column real-time FFT analyzer with falling peaks.</span></div>
-    <div class="viz-row"><span class="viz-name">Digital Rain</span><span class="viz-desc">&mdash; Cascading neon matrix trails scaling with energy.</span></div>
+    <div class="viz-row"><span class="viz-name">Snowfall <span class="viz-badge">Default</span></span><span class="viz-desc">&mdash; Multi-layer winter snow drifting in a breeze.</span></div>
+    <div class="viz-row"><span class="viz-name">Blocks</span><span class="viz-desc">&mdash; 8&times;8 grid of vivid 2&times;2 glowing blocks.</span></div>
+    <div class="viz-row"><span class="viz-name">Bioluminescence</span><span class="viz-desc">&mdash; Electric-blue glowing ocean trails.</span></div>
+    <div class="viz-row"><span class="viz-name">Hero</span><span class="viz-desc">&mdash; Classic 8-bit green-tunic hero marching to sound.</span></div>
+    <div class="viz-row"><span class="viz-name">Sparkles</span><span class="viz-desc">&mdash; Twinkling multi-color stars with glowing centers.</span></div>
+    <div class="viz-row"><span class="viz-name">Fireworks</span><span class="viz-desc">&mdash; Rising comet shells bursting into showers.</span></div>
+    <div class="viz-row"><span class="viz-name">Starfield</span><span class="viz-desc">&mdash; 3D perspective stars streaking into warp surges.</span></div>
+    <div class="viz-row"><span class="viz-name">Fireplace</span><span class="viz-desc">&mdash; Cozy sculpted hearth flames and rising embers.</span></div>
     <div class="viz-row"><span class="viz-name">Lava Lamp</span><span class="viz-desc">&mdash; Smooth glowing metaball blobs drifting gently.</span></div>
-    <div class="viz-row"><span class="viz-name">Sound Ripples</span><span class="viz-desc">&mdash; Fluid raindrop-on-water ripples with interference.</span></div>
-    <div class="viz-row"><span class="viz-name">Rainbow Disco</span><span class="viz-desc">&mdash; Swirling prismatic color clouds driven by bass.</span></div>
-    <div class="viz-row"><span class="viz-name">Particle</span><span class="viz-desc">&mdash; Luminous fireflies rising and drifting with the beat.</span></div>
+    <div class="viz-row"><span class="viz-name">The Abyss</span><span class="viz-desc">&mdash; Bioluminescent jellyfish drifting upward.</span></div>
+    <div class="viz-row"><span class="viz-name">Event Horizon</span><span class="viz-desc">&mdash; Glowing particles spiraling around a dark void.</span></div>
+    <div class="viz-row"><span class="viz-name">Sound Ripples</span><span class="viz-desc">&mdash; Expanding concentric circular ripples.</span></div>
+    <div class="viz-row"><span class="viz-name">Pulsing Tunnel</span><span class="viz-desc">&mdash; Deep geometric tunnel pulsing with bass.</span></div>
+    <div class="viz-row"><span class="viz-name">Ghost Smoke</span><span class="viz-desc">&mdash; Silver and pale-blue smoke wisps curling upward.</span></div>
+    <div class="viz-row"><span class="viz-name">Plumber</span><span class="viz-desc">&mdash; Classic 8-bit pixel runner sprinting in rhythm.</span></div>
+    <div class="viz-row"><span class="viz-name">Particle</span><span class="viz-desc">&mdash; Luminous particle bursts energized by transients.</span></div>
+    <div class="viz-row"><span class="viz-name">Linear Spectrum</span><span class="viz-desc">&mdash; 7-band equalizer with glowing peak bars.</span></div>
+    <div class="viz-row"><span class="viz-name">Digital Rain</span><span class="viz-desc">&mdash; Cascading neon matrix trails scaling with energy.</span></div>
     <div class="viz-row"><span class="viz-name">Waveform</span><span class="viz-desc">&mdash; Crisp real-time oscilloscope wave across the panel.</span></div>
+    <div class="viz-row"><span class="viz-name">Retro Cartoon</span><span class="viz-desc">&mdash; Iridescent oil-on-water interference bands.</span></div>
+    <div class="viz-row"><span class="viz-name">Rainbow Disco</span><span class="viz-desc">&mdash; Flowing multi-spectrum rainbow waves.</span></div>
+    <div class="viz-row"><span class="viz-name">Let There Be Lips</span><span class="viz-desc">&mdash; Glossy red cinema lips gliding and smiling.</span></div>
+    <div class="viz-row"><span class="viz-name">Eyes</span><span class="viz-desc">&mdash; Expressive glowing eyes that glance and blink.</span></div>
+    <div class="viz-row"><span class="viz-name">Single Cell</span><span class="viz-desc">&mdash; Microscopic pond with amoebas and microbes.</span></div>
+    <div class="viz-row"><span class="viz-name">Phish</span><span class="viz-desc">&mdash; Iconic silhouette with bubbles and gradient bands.</span></div>
+    <div class="viz-row"><span class="viz-name">Dancing Bears</span><span class="viz-desc">&mdash; Colorful bears marching in a dancing parade.</span></div>
+    <div class="viz-row"><span class="viz-name">One Piece</span><span class="viz-desc">&mdash; Straw Hat Jolly Roger over an ocean backdrop.</span></div>
+    <div class="viz-row"><span class="viz-name">Pride Flag</span><span class="viz-desc">&mdash; Rippling Progress Pride flag with silk-like waves.</span></div>
+    <div class="viz-row"><span class="viz-name">Beating Heart</span><span class="viz-desc">&mdash; Pulsing pixel heart with bass-driven beats.</span></div>
+    <div class="viz-row"><span class="viz-name">Tesla Coil</span><span class="viz-desc">&mdash; Crackling high-voltage arcs pulsing to the beat.</span></div>
+    <div class="viz-row"><span class="viz-name">Hedgehog</span><span class="viz-desc">&mdash; Retro hedgehog peel-out sprint cycle.</span></div>
+    <div class="viz-row"><span class="viz-name">Bouncing Balls</span><span class="viz-desc">&mdash; Two glossy balls with gravity and elastic collisions.</span></div>
+    <div class="viz-row"><span class="viz-name">Spotlights</span><span class="viz-desc">&mdash; Sweeping RGB beams blending into CMY &amp; White.</span></div>
+    <div class="viz-row"><span class="viz-name">Pong</span><span class="viz-desc">&mdash; Autonomous retro arcade Pong rally.</span></div>
+    <div class="viz-row"><span class="viz-name">Golden Relic</span><span class="viz-desc">&mdash; Tumbling 3D golden prism with edge glints.</span></div>
+    <div class="viz-row"><span class="viz-name">Moon Rose</span><span class="viz-desc">&mdash; Cinematic zoom-and-scan across arched lettering.</span></div>
   </div>
 
   <div class="page-footer">
@@ -887,7 +907,7 @@
       <svg width="20" height="20" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f172a"/><g fill="none" stroke="#22d3ee" stroke-width="5.5" stroke-linecap="round"><path d="M14 27.5v9"/><path d="M23 19.5v25"/><path d="M32 11.5v41"/><path d="M41 19.5v25"/><path d="M50 27.5v9"/></g></svg>
       AURORA USER GUIDE
     </div>
-    <div class="page-header-section">Animated Mode, Clocks &amp; Drawing</div>
+    <div class="page-header-section">Animated Mode, Clocks, Drawings &amp; Countdown</div>
   </div>
 
   <h2 class="section-h"><span class="section-bar"></span>4. Animated Mode (Mute Mic) &amp; Audio Controls</h2>
@@ -915,7 +935,7 @@
       <ul class="compact">
         <li><strong>Brightness:</strong> Smoothly dims from <code>0%</code> to <code>100%</code> (hardware-capped at safe cool-running power).</li>
         <li><strong>Mic Gain (<code>0.1x&ndash;2.0x</code>):</strong> Boost sensitivity for quiet ambient listening or lower it for loud speakers. Watch the live <strong>Input Level</strong> bar while tuning.</li>
-        <li><strong>Auto-Cycle Modes:</strong> Automatically rotates through your visualizers every <strong>10 seconds</strong> (skips Clock faces and Drawing mode).</li>
+        <li><strong>Auto-Cycle Modes / Favorites:</strong> Rotate all visualizers or only starred <strong>Favorites</strong> every <strong>10 seconds</strong> (skips Clocks &amp; Drawings).</li>
         <li><strong>Auto Power Off:</strong> Enable in <strong>Settings</strong> to set daily <strong>Turn Off</strong> / <strong>Turn On</strong> times (default <code>22:00</code> &rarr; <code>07:00</code>; supports overnight or same-day windows). Manual power toggles override until the next scheduled transition.</li>
       </ul>
     </div>
@@ -987,19 +1007,28 @@
     <strong>Clock &amp; Timezone Setup:</strong> Scroll below the clock cards on the <strong>Clock</strong> page to switch between <strong>12H</strong> and <strong>24H</strong> format, or choose your <strong>Timezone</strong> (leave on <em>Detect from browser</em> or pick any of 24 DST-aware world timezones).
   </div>
 
-  <h2 class="section-h"><span class="section-bar"></span>6. Interactive 16&times;16 Drawing Canvas</h2>
-  <div class="card">
-    <p style="font-size: 8.5pt; margin-bottom: 5px;">
-      Tap <strong>Drawing</strong> from Home to turn your panel into a live pixel-art frame. Every stroke appears instantly on the wall and auto-saves into onboard memory:
-    </p>
-    <div class="two-col" style="gap: 10px;">
+  <h2 class="section-h"><span class="section-bar"></span>6. Interactive 16&times;16 Drawings &amp; Countdown Timer</h2>
+  <div class="two-col">
+    <div class="card">
+      <h3 class="sub-h">16&times;16 Pixel Drawings (8 Slots)</h3>
+      <p style="font-size: 8.1pt; margin-bottom: 4px;">
+        Tap <strong>Drawings</strong> from Home to paint pixel art live on the wall (auto-saves to onboard memory):
+      </p>
       <ul class="compact">
-        <li><strong>8 Saved Slots (1&ndash;8):</strong> Store up to 8 different pixel-art designs. Tap any numbered slot to switch, or use <strong>Copy</strong> &amp; <strong>Paste</strong> to duplicate and iterate.</li>
-        <li><strong>Brush Tools:</strong> Drag across pixels with <strong>Draw</strong> or <strong>Eraser</strong>, fill the canvas with <strong>Fill All</strong>, or wipe a slot with <strong>Clear Board</strong>.</li>
+        <li><strong>8 Saved Slots (1&ndash;8):</strong> Tap a slot to switch, or use <strong>Copy</strong> &amp; <strong>Paste</strong> to duplicate artwork.</li>
+        <li><strong>Tools &amp; Color:</strong> Paint with <strong>Draw</strong>, <strong>Eraser</strong>, <strong>Fill All</strong>, or <strong>Clear Board</strong> using <strong>Hue</strong>, <strong>Saturation</strong>, and <strong>Brightness</strong> sliders or swatches.</li>
+        <li><strong>Slideshow:</strong> With 2+ saved slots, enable <strong>Cycle Populated Drawings</strong> (<code>1s&ndash;10s</code>) in Settings.</li>
       </ul>
+    </div>
+    <div class="card">
+      <h3 class="sub-h">Visual Countdown Timer</h3>
+      <p style="font-size: 8.1pt; margin-bottom: 4px;">
+        Tap <strong>Countdown</strong> from Home to run a live <code>MM:SS</code> timer on the LED panel:
+      </p>
       <ul class="compact">
-        <li><strong>Color Picker:</strong> Slide the <strong>Hue</strong> bar or tap quick color swatches (including crisp White) to choose your brush color.</li>
-        <li><strong>Slideshow Cycling:</strong> Once 2+ slots contain artwork, enable <strong>Cycle Populated Drawings</strong> and set the display interval from <strong>1s to 10s</strong>.</li>
+        <li><strong>3 Styles:</strong> Choose <strong>Digital</strong> (stacked <code>MM/SS</code> digits), <strong>Hourglass</strong> (flowing sand), or <strong>Hatching Egg</strong> (cracks open into a surprise creature).</li>
+        <li><strong>Controls:</strong> Set <strong>Minutes</strong> (<code>0&ndash;99</code>) &amp; <strong>Seconds</strong> (<code>0&ndash;59</code>), then tap <strong>Start</strong>, <strong>Pause</strong>, or <strong>Clear</strong>.</li>
+        <li><strong>Finish &amp; Color:</strong> Shifts red in the final seconds, ends with an explosion &amp; stop sign, and supports a <strong>Custom Hue</strong> toggle.</li>
       </ul>
     </div>
   </div>
