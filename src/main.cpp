@@ -340,7 +340,8 @@ void loop() {
                      currentMode == MODE_TESLA_COIL ||
                      currentMode == MODE_HEDGEHOG ||
                      currentMode == MODE_BOUNCY_BALL ||
-                     currentMode == MODE_SPOTLIGHTS);
+                     currentMode == MODE_SPOTLIGHTS ||
+                     currentMode == MODE_GOLDEN_RELIC);
     if (!isDrawing && !isCountdown && !isAnimated && needsFft) {
       unsigned long nowFft = millis();
       if (FFT_MIN_INTERVAL_MS == 0 || (nowFft - lastFftMs >= FFT_MIN_INTERVAL_MS)) {

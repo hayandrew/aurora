@@ -38,6 +38,15 @@ static float smoothBoltLoad = 0.0f;
 static float spawnAccum = 0.0f;
 static float corePhase = 0.0f;
 
+// Autonomous high-voltage surge state for Animated (mic-muted) mode
+static bool animSurgeActive = false;
+static float animSurgeTimer = 0.0f;
+static float animSurgeDuration = 2.4f;
+static float animSurgeCooldown = 1.8f; // show first purple discharge soon after entering muted mode
+static float animSurgePeak = 0.92f;
+static float animWavePhase = 0.0f;
+static float animCracklePhase = 0.0f;
+
 static float randSigned() {
     return ((float)random(-1000, 1001)) * 0.001f;
 }
@@ -208,9 +217,50 @@ void drawTeslaCoil() {
         float alpha = (rawEnergy > smoothEnergy) ? min(1.0f, dt * 12.0f) : min(1.0f, dt * 3.2f);
         smoothEnergy += (rawEnergy - smoothEnergy) * alpha;
     } else {
-        smoothBass *= max(0.0f, 1.0f - dt * 2.5f);
-        smoothHigh *= max(0.0f, 1.0f - dt * 2.5f);
-        smoothEnergy *= max(0.0f, 1.0f - dt * 2.5f);
+        // Autonomous high-voltage cycle: alternate calm electric-blue hum with
+        // vivid electric-purple discharge surges (so muted mode displays full arc range)
+        animWavePhase += dt * 1.2f;
+        if (animWavePhase > 6.2831853f) animWavePhase -= 6.2831853f;
+        animCracklePhase += dt * 7.5f;
+        if (animCracklePhase > 6.2831853f) animCracklePhase -= 6.2831853f;
+
+        float crackle = 0.5f + 0.5f * sinf(animCracklePhase);
+        float surgeEnv = 0.0f;
+        if (!animSurgeActive) {
+            animSurgeCooldown -= dt;
+            if (animSurgeCooldown <= 0.0f) {
+                animSurgeActive = true;
+                animSurgeTimer = 0.0f;
+                animSurgeDuration = 2.0f + ((float)random(0, 180)) * 0.01f; // 2.0s - 3.8s purple surge
+                animSurgePeak = 0.82f + ((float)random(0, 19)) * 0.01f;     // 0.82 - 1.00 peak energy
+            }
+        } else {
+            animSurgeTimer += dt;
+            if (animSurgeTimer >= animSurgeDuration) {
+                animSurgeActive = false;
+                animSurgeCooldown = 2.2f + ((float)random(0, 260)) * 0.01f; // 2.2s - 4.8s blue dwell
+            } else {
+                float u = animSurgeTimer / animSurgeDuration;
+                if (u < 0.10f) {
+                    float r = u / 0.10f;
+                    surgeEnv = r * (2.0f - r); // crisp breakdown ramp-up
+                } else if (u < 0.78f) {
+                    surgeEnv = 0.82f + 0.18f * crackle; // sustained crackling purple plateau
+                } else {
+                    float f = (1.0f - u) / 0.22f;
+                    surgeEnv = f * f * (3.0f - 2.0f * f); // smooth falloff back to blue
+                }
+            }
+        }
+
+        float idleHum = 0.06f + 0.07f * (0.5f + 0.5f * sinf(animWavePhase));
+        float rawEnergy = constrain(idleHum + surgeEnv * animSurgePeak, 0.0f, 1.0f);
+        float rawHigh = constrain(idleHum * 0.8f + surgeEnv * (0.65f + 0.30f * crackle), 0.0f, 1.0f);
+
+        smoothBass += (rawEnergy - smoothBass) * min(1.0f, dt * 10.0f);
+        smoothHigh += (rawHigh - smoothHigh) * min(1.0f, dt * 12.0f);
+        float alpha = (rawEnergy > smoothEnergy) ? min(1.0f, dt * 10.0f) : min(1.0f, dt * 3.2f);
+        smoothEnergy += (rawEnergy - smoothEnergy) * alpha;
     }
 
     corePhase += dt * (2.8f + smoothEnergy * 8.5f);
@@ -226,7 +276,9 @@ void drawTeslaCoil() {
     }
 
     // Spawn arcs on audio transients and sustained energy
-    float spawnRate = animated ? 2.4f : (1.2f + smoothEnergy * 15.0f + smoothHigh * 7.5f);
+    float spawnRate = animated
+        ? (2.0f + smoothEnergy * 8.5f + smoothHigh * 3.5f)
+        : (1.2f + smoothEnergy * 15.0f + smoothHigh * 7.5f);
     spawnAccum += spawnRate * dt;
     if (transient > 0.13f) {
         spawnBolt(smoothEnergy, smoothHigh);

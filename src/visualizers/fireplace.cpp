@@ -14,6 +14,7 @@ struct HearthSpark {
     float vy;
     uint8_t wobblePhase;
     uint8_t life;
+    bool highFlyer;
     bool active;
 };
 
@@ -178,11 +179,17 @@ void drawFireplace() {
             for (int i = 0; i < 8; i++) {
                 if (!sparks[i].active) {
                     sparks[i].active = true;
+                    sparks[i].highFlyer = (random8(100) < 8); // Occasional ember rides the updraft to the top
                     sparks[i].x = (float)random(2, MATRIX_WIDTH - 2);
                     sparks[i].y = (float)random(2, 6);
-                    sparks[i].vy = 0.22f + (float)random(0, 24) / 100.0f + smoothedStoke * 0.14f;
+                    if (sparks[i].highFlyer) {
+                        sparks[i].vy = 0.36f + (float)random(0, 18) / 100.0f + smoothedStoke * 0.12f;
+                        sparks[i].life = 255;
+                    } else {
+                        sparks[i].vy = 0.22f + (float)random(0, 24) / 100.0f + smoothedStoke * 0.14f;
+                        sparks[i].life = random8(150, 245);
+                    }
                     sparks[i].wobblePhase = random8();
-                    sparks[i].life = random8(150, 245);
                     break;
                 }
             }
@@ -195,7 +202,7 @@ void drawFireplace() {
             int8_t sway = (int8_t)(sin8(sparks[i].wobblePhase) - 128);
             sparks[i].x += ((float)sway / 128.0f) * 0.18f + (float)windBias * 0.06f;
 
-            uint8_t decay = (sparks[i].y > 10.0f) ? 20 : 12;
+            uint8_t decay = sparks[i].highFlyer ? 7 : ((sparks[i].y > 10.0f) ? 20 : 12);
             if (sparks[i].life <= decay || sparks[i].y >= MATRIX_HEIGHT ||
                 sparks[i].x < 0.0f || sparks[i].x >= MATRIX_WIDTH) {
                 sparks[i].active = false;
@@ -205,20 +212,33 @@ void drawFireplace() {
         }
     }
 
-    // 5. Render flame field + glowing ember bed + sparks
+    // 5. Render flame field + smoldering coal bed + sparks
     bool fullColor = LEDManager::isActiveFullColor();
     uint8_t customHue = LEDManager::getActiveHue();
 
     for (uint8_t x = 0; x < MATRIX_WIDTH; x++) {
+        // Slow smoldering coal variation per column
+        uint8_t coalNoise = inoise8((uint16_t)x * 86, noiseZ >> 1);
+
         for (uint8_t y = 0; y < MATRIX_HEIGHT; y++) {
             uint8_t h = heat[x][y];
             CRGB color = heatToFireplaceColor(h, fullColor, customHue);
 
-            // Give the bottom row (y == 0) a rich glowing-log/coal bed tint
-            if (y == 0 && fullColor) {
-                // Slightly deepen green channel on y=0 so coals read warmer/redder beneath yellow flame tips
-                color.g = scale8(color.g, 115);
+            // Smoldering coal bed across the bottom of the hearth (y == 0, with subtle embers at y == 1)
+            if (y == 0) {
+                uint8_t emberGlow = (uint8_t)min(255, (int)(35 + scale8(coalNoise, 175) + (uint8_t)(smoothedStoke * 45.0f)));
+                CRGB coalCol = fullColor
+                                   ? CRGB(emberGlow, scale8(emberGlow, 34), 0)
+                                   : CRGB(CHSV(customHue, 250, emberGlow));
+                color = blend(color, coalCol, 215);
+            } else if (y == 1) {
+                uint8_t coalMix = (coalNoise > 110) ? (uint8_t)((coalNoise - 110) >> 1) : 0;
+                CRGB coalRim = fullColor
+                                   ? CRGB(130, 18, 0)
+                                   : CRGB(CHSV(customHue, 250, 110));
+                color = blend(color, coalRim, coalMix);
             }
+
             leds[getLEDIndex(x, y)] = color;
         }
     }

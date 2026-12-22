@@ -421,6 +421,7 @@ void init() {
         doc["countdownDurationMs"] = LEDManager::getCountdownDurationMs();
         doc["countdownUseHue"] = LEDManager::getCountdownUseHue();
         doc["countdownHue"] = LEDManager::getCountdownHue();
+        doc["countdownStyle"] = LEDManager::getCountdownStyleName();
         doc["isClock"] = LEDManager::isClockMode(activeMode);
         doc["mode"] = (int)activeMode;
         doc["modeName"] = LEDManager::getModeName(activeMode);
@@ -864,7 +865,16 @@ void init() {
             return;
         }
         String action = doc["action"] | "";
+        if (doc.containsKey("style")) {
+            String st = doc["style"] | "digital";
+            CountdownStyle parsedStyle = COUNTDOWN_STYLE_DIGITAL;
+            if (st == "hourglass") parsedStyle = COUNTDOWN_STYLE_HOURGLASS;
+            else if (st == "egg" || st == "duck") parsedStyle = COUNTDOWN_STYLE_EGG;
+            LEDManager::setCountdownStyle(parsedStyle);
+        }
         if (action == "enter") {
+            LEDManager::setCountdownMode(true);
+        } else if (action == "style") {
             LEDManager::setCountdownMode(true);
         } else if (action == "start") {
             bool resume = doc["resume"] | false;
@@ -919,6 +929,7 @@ void init() {
         respDoc["countdownDurationMs"] = LEDManager::getCountdownDurationMs();
         respDoc["countdownUseHue"] = LEDManager::getCountdownUseHue();
         respDoc["countdownHue"] = LEDManager::getCountdownHue();
+        respDoc["countdownStyle"] = LEDManager::getCountdownStyleName();
         String response;
         serializeJson(respDoc, response);
         server.send(200, "application/json", response);

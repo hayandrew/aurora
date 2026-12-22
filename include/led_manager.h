@@ -14,7 +14,14 @@ enum CountdownState {
     COUNTDOWN_IDLE = 0,
     COUNTDOWN_RUNNING,
     COUNTDOWN_PAUSED,
-    COUNTDOWN_EXPLODING
+    COUNTDOWN_EXPLODING,
+    COUNTDOWN_FINISHED
+};
+
+enum CountdownStyle {
+    COUNTDOWN_STYLE_DIGITAL = 0,
+    COUNTDOWN_STYLE_HOURGLASS,
+    COUNTDOWN_STYLE_EGG
 };
 
 enum VisualizerMode {
@@ -57,8 +64,9 @@ enum VisualizerMode {
     MODE_HEDGEHOG,
     MODE_BOUNCY_BALL,
     MODE_SPOTLIGHTS,
-    MODE_TIE_FIGHTERS,
     MODE_PONG,
+    MODE_GOLDEN_RELIC,
+    MODE_MOON_ROSE,
     // MODE_NOISE,
     // MODE_FIRE_PORTAL,
     // MODE_SUBSCRIBE,
@@ -89,6 +97,9 @@ namespace LEDManager {
     uint16_t getCountdownHue();
     void setCountdownHue(uint16_t hue, bool saveToPrefs = true);
     uint8_t getCountdownFastLEDHue();
+    CountdownStyle getCountdownStyle();
+    const char* getCountdownStyleName();
+    void setCountdownStyle(CountdownStyle style);
 
     // Derived effective source helper (Drawing > Animated > Sound)
     SourceMode getSource();

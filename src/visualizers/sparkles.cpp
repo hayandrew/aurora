@@ -32,6 +32,7 @@ static uint8_t lastSparkleHue = 0;
 static unsigned long nextSpawnMs = 0;
 static unsigned long nextLargeAllowedMs = 0;
 static float smoothEnergy = 0.0f;
+static bool introSolo = true; // True during opening solo large sparkle
 
 // Precomputed pixel-grid-aligned ray unit vectors for 4-point (+ / x) and 8-point (*) stars
 static constexpr float DIAG45 = 0.7071068f;
@@ -94,7 +95,7 @@ static bool hasActiveLargeSparkle() {
     return false;
 }
 
-static void spawnSparkle(float sizeBoost, unsigned long nowMs, bool initialSeed = false) {
+static void spawnSparkle(float sizeBoost, unsigned long nowMs, bool initialSeed = false, bool forceLarge = false) {
     int slot = -1;
     for (int i = 0; i < MAX_SPARKLES; i++) {
         if (!sparkles[i].active) {
@@ -105,8 +106,8 @@ static void spawnSparkle(float sizeBoost, unsigned long nowMs, bool initialSeed 
     if (slot < 0) return;
 
     // Periodically spawn one large bright hero sparkle (at most one on screen, gated by cooldown)
-    bool makeLarge = !initialSeed && !hasActiveLargeSparkle() &&
-                     (nowMs >= nextLargeAllowedMs) && (random8(100) < 22);
+    bool makeLarge = forceLarge || (!initialSeed && !hasActiveLargeSparkle() &&
+                     (nowMs >= nextLargeAllowedMs) && (random8(100) < 22));
     if (makeLarge) {
         nextLargeAllowedMs = nowMs + (unsigned long)random(4200, 8000);
     }
@@ -276,6 +277,16 @@ static void renderSparkle(const Sparkle& s, float audioPulse, unsigned long nowM
     }
 }
 
+static void resetSparklesIntro(unsigned long nowMs) {
+    for (int i = 0; i < MAX_SPARKLES; i++) {
+        sparkles[i].active = false;
+    }
+    // Always open with a single large hero sparkle blooming on its own, then bring in smaller sparkles
+    introSolo = true;
+    spawnSparkle(0.0f, nowMs, false, true);
+    nextSpawnMs = nowMs + 260;
+}
+
 } // namespace
 
 void drawSparkles() {
@@ -283,12 +294,10 @@ void drawSparkles() {
     static unsigned long lastMs = 0;
     unsigned long nowMs = millis();
 
-    if (!initialized) {
-        for (int i = 0; i < 4; i++) {
-            spawnSparkle(0.0f, nowMs, true);
-        }
-        nextSpawnMs = nowMs + 280;
-        nextLargeAllowedMs = nowMs + 2200; // Let a large sparkle appear soon after entering mode
+    // Reset to the solo large-sparkle opening every time Sparkles is entered
+    if (!initialized || (lastMs != 0 && (nowMs - lastMs) > 600UL)) {
+        resetSparklesIntro(nowMs);
+        lastMs = nowMs;
         initialized = true;
     }
 
@@ -323,31 +332,47 @@ void drawSparkles() {
 
     // Advance active sparkles & retire finished ones (slower when quiet, faster on sound)
     float ageRate = animated ? 1.0f : (0.65f + audioPulse * 1.45f);
+    bool introLargeActive = false;
     for (int i = 0; i < MAX_SPARKLES; i++) {
         if (!sparkles[i].active) continue;
         sparkles[i].age += dt * ageRate;
         if (sparkles[i].age >= sparkles[i].duration) {
             sparkles[i].active = false;
+            continue;
+        }
+        if (introSolo && sparkles[i].isLarge) {
+            introLargeActive = true;
+            // Once the opening large sparkle reaches its peak bloom, let smaller sparkles start joining
+            if ((sparkles[i].age / sparkles[i].duration) >= 0.42f) {
+                introSolo = false;
+                nextSpawnMs = nowMs;
+            }
         }
     }
+    if (introSolo && !introLargeActive) {
+        introSolo = false;
+        nextSpawnMs = nowMs;
+    }
 
-    // Spawn new sparkles smoothly (calm & sparse when quiet, bursting rapidly on sound)
-    int activeCount = countActiveSparkles();
-    int desiredMax = animated ? 7 : (3 + (int)(audioPulse * 9.0f));
-    if (desiredMax > MAX_SPARKLES) desiredMax = MAX_SPARKLES;
-    if (nowMs >= nextSpawnMs && activeCount < desiredMax) {
-        spawnSparkle(audioPulse, nowMs, false);
-        if (!animated && audioPulse > 0.55f && activeCount + 1 < desiredMax) {
-            spawnSparkle(audioPulse, nowMs, false); // Extra sparkle burst on loud hits
+    // Spawn new sparkles smoothly (held back during the opening solo large sparkle)
+    if (!introSolo) {
+        int activeCount = countActiveSparkles();
+        int desiredMax = animated ? 7 : (3 + (int)(audioPulse * 9.0f));
+        if (desiredMax > MAX_SPARKLES) desiredMax = MAX_SPARKLES;
+        if (nowMs >= nextSpawnMs && activeCount < desiredMax) {
+            spawnSparkle(audioPulse, nowMs, false);
+            if (!animated && audioPulse > 0.55f && activeCount + 1 < desiredMax) {
+                spawnSparkle(audioPulse, nowMs, false); // Extra sparkle burst on loud hits
+            }
+            unsigned long minDelay = animated ? 260 : (unsigned long)(480 - audioPulse * 420.0f);
+            unsigned long maxDelay = animated ? 580 : (unsigned long)(860 - audioPulse * 720.0f);
+            if (minDelay < 55) minDelay = 55;
+            if (maxDelay <= minDelay) maxDelay = minDelay + 60;
+            nextSpawnMs = nowMs + (unsigned long)random((long)minDelay, (long)maxDelay);
+        } else if (activeCount < (animated ? 3 : 2) && nowMs >= nextSpawnMs) {
+            spawnSparkle(audioPulse, nowMs, false);
+            nextSpawnMs = nowMs + 220;
         }
-        unsigned long minDelay = animated ? 260 : (unsigned long)(480 - audioPulse * 420.0f);
-        unsigned long maxDelay = animated ? 580 : (unsigned long)(860 - audioPulse * 720.0f);
-        if (minDelay < 55) minDelay = 55;
-        if (maxDelay <= minDelay) maxDelay = minDelay + 60;
-        nextSpawnMs = nowMs + (unsigned long)random((long)minDelay, (long)maxDelay);
-    } else if (activeCount < (animated ? 3 : 2) && nowMs >= nextSpawnMs) {
-        spawnSparkle(audioPulse, nowMs, false);
-        nextSpawnMs = nowMs + 220;
     }
 
     // Render all active sparkles

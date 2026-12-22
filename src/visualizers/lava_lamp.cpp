@@ -46,9 +46,9 @@ void drawLavaLamp() {
         }
     }
 
-    // Calm slow lava drift when quiet in Sound mode, surging smoothly with music
+    // Calm slow lava drift when quiet in Sound mode, moving faster with music (steady brightness)
     static float timeOffset = 0.0f;
-    float speed = animated ? 0.34f : (0.18f + smoothEnergy * 1.45f);
+    float speed = animated ? 0.34f : (0.18f + smoothEnergy * 1.85f);
     timeOffset += speed * dt;
 
     blobs[0].x = 3.8f  + sinf(timeOffset * 0.75f) * 1.6f;
@@ -71,18 +71,16 @@ void drawLavaLamp() {
     bool fullColor = LEDManager::isActiveFullColor();
     uint8_t customHue = LEDManager::getActiveHue();
     uint8_t blobHue = fullColor ? (uint8_t)hueOffset : customHue;
-    uint8_t coreHue = fullColor ? (uint8_t)(blobHue + 14) : customHue;
     uint8_t bgHue   = fullColor ? (uint8_t)(blobHue + 104) : customHue;
 
-    CRGB bgColor = CHSV(bgHue, 240, (uint8_t)(16 + smoothEnergy * 24.0f));
+    CRGB bgColor = CHSV(bgHue, 240, 18);
+    CRGB rimCol  = CHSV(blobHue, 248, 130);
 
-    float radScale = animated ? 1.0f : (0.86f + smoothEnergy * 0.34f);
-    float radSqScale = radScale * radScale;
     float radSq[4] = {
-        blobs[0].r * blobs[0].r * radSqScale,
-        blobs[1].r * blobs[1].r * radSqScale,
-        blobs[2].r * blobs[2].r * radSqScale,
-        blobs[3].r * blobs[3].r * radSqScale
+        blobs[0].r * blobs[0].r,
+        blobs[1].r * blobs[1].r,
+        blobs[2].r * blobs[2].r,
+        blobs[3].r * blobs[3].r
     };
 
     for (uint8_t x = 0; x < MATRIX_WIDTH; x++) {
@@ -104,18 +102,18 @@ void drawLavaLamp() {
                 // Continuous smoothstep ramp from background liquid into rich saturated wax rim
                 float u = (sum - 0.62f) / 0.46f;
                 u = u * u * (3.0f - 2.0f * u);
-                CRGB rimCol = CHSV(blobHue, 248, 130);
                 color = blend(bgColor, rimCol, (uint8_t)(u * 255.0f));
             } else {
                 // Monotonic bright rise into a high-contrast, luminous glowing blob core
                 float coreT = constrain((sum - 1.08f) / 1.45f, 0.0f, 1.0f);
-                // Ease-out curve makes the center pop distinctly brighter than the outer rim
-                float brightCurve = sqrtf(coreT);
+                // Fast ease-out curve (zero sqrtf for ESP32-C3) makes the center pop distinctly brighter
+                float brightCurve = coreT * (2.0f - coreT);
                 uint8_t bri = (uint8_t)constrain((int)(130.0f + brightCurve * 125.0f), 130, 255);
                 // Slightly desaturate only at the hottest center so the core glows brightly with high contrast
                 float hotCenter = coreT * coreT;
                 uint8_t sat = (uint8_t)constrain((int)(248.0f - hotCenter * 115.0f), 125, 250);
-                uint8_t h = fullColor ? lerp8by8(blobHue, coreHue, (uint8_t)(hotCenter * 255.0f)) : customHue;
+                // Wrap-safe circular hue offset (avoids lerp8by8 rainbow glitch when blobHue wraps past 255)
+                uint8_t h = fullColor ? (uint8_t)(blobHue + (uint8_t)(hotCenter * 14.0f + 0.5f)) : customHue;
                 color = CHSV(h, sat, bri);
             }
 

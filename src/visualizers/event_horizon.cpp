@@ -94,7 +94,7 @@ static void initEventHorizon() {
     initialized = true;
 }
 
-static CRGB sampleHorizonColor(float heat, float intensity, bool fullColor, uint8_t customHue) {
+static CRGB sampleHorizonColor(float heat, float intensity, bool fullColor, uint8_t customHue, float redShift) {
     intensity = constrain(intensity, 0.0f, 1.0f);
     if (intensity < 0.01f) return CRGB::Black;
 
@@ -121,6 +121,19 @@ static CRGB sampleHorizonColor(float heat, float intensity, bool fullColor, uint
         g = 92.0f  + 122.0f * t;
         b = 12.0f  + 64.0f * t;
     }
+
+    // Occasional brief flare into bright electric blue with a blazing white-hot core
+    if (redShift > 0.005f) {
+        float hotCore = constrain((heat * intensity - 0.45f) * 2.5f, 0.0f, 1.0f);
+        hotCore *= hotCore;
+        float br = 16.0f  + 34.0f  * heat + 205.0f * hotCore;
+        float bg = 110.0f + 95.0f  * heat + 50.0f  * hotCore;
+        float bb = 255.0f;
+        r += (br - r) * redShift;
+        g += (bg - g) * redShift;
+        b += (bb - b) * redShift;
+    }
+
     return CRGB((uint8_t)constrain((int)(r * intensity), 0, 255),
                 (uint8_t)constrain((int)(g * intensity), 0, 255),
                 (uint8_t)constrain((int)(b * intensity), 0, 255));
@@ -155,6 +168,30 @@ void drawEventHorizon() {
     }
 
     ringPhase += dt * (animated ? 1.25f : (0.65f + smoothEnergy * 3.4f));
+
+    // Very slow, hypnotic morph from warm amber/crimson into white & bright blue and back
+    static bool redShiftActive = false;
+    static float redShiftTimer = 0.0f;
+    static float redShiftDuration = 16.0f;
+    static float redShiftCooldown = 6.0f;
+    float redShiftAmt = 0.0f;
+    if (!redShiftActive) {
+        redShiftCooldown -= dt;
+        if (redShiftCooldown <= 0.0f) {
+            redShiftActive = true;
+            redShiftTimer = 0.0f;
+            redShiftDuration = 14.0f + ((float)random(0, 600) / 100.0f); // 14s - 20s slow morph
+        }
+    } else {
+        redShiftTimer += dt;
+        if (redShiftTimer >= redShiftDuration) {
+            redShiftActive = false;
+            redShiftCooldown = 10.0f + ((float)random(0, 800) / 100.0f); // 10s - 18s warm dwell
+        } else {
+            float s = sinf((redShiftTimer / redShiftDuration) * 3.14159265f);
+            redShiftAmt = s * s; // Ultra-smooth ease in (~8s) -> peak blue/white -> ease out (~8s)
+        }
+    }
 
     const float cx = ((float)MATRIX_WIDTH - 1.0f) * 0.5f;
     const float cy = ((float)MATRIX_HEIGHT - 1.0f) * 0.5f;
@@ -262,7 +299,7 @@ void drawEventHorizon() {
                                 ? (ringHeat * ringBri + trailHeat[y][x] * pGlow) / (ringBri + pGlow + 0.0001f)
                                 : ringHeat;
 
-            leds[getLEDIndex((uint8_t)x, (uint8_t)y)] = sampleHorizonColor(heatMix, totalBri, fullColor, customHue);
+            leds[getLEDIndex((uint8_t)x, (uint8_t)y)] = sampleHorizonColor(heatMix, totalBri, fullColor, customHue, redShiftAmt);
         }
     }
 }

@@ -42,6 +42,7 @@ static float trailLum[MATRIX_HEIGHT][MATRIX_WIDTH];
 static float trailTint[MATRIX_HEIGHT][MATRIX_WIDTH];
 static float sinLUT[256];
 static bool initialized = false;
+static bool introSolo = true; // True during opening solo swim-by of the large jellyfish
 static float smoothEnergy = 0.0f;
 
 static inline float fastSin(float rad) {
@@ -76,13 +77,14 @@ static void spawnJelly(Jellyfish& j, int idx, bool randomY) {
     j.scale = 0.88f + ((float)random(0, 28) / 100.0f);
 }
 
-static void spawnHeroJelly() {
+static void spawnHeroJelly(bool immediateIntro = false) {
     bool leftToRight = (random(0, 2) == 0);
     hero.active = true;
     hero.x = leftToRight
-                 ? (2.0f + ((float)random(0, 350) / 100.0f))
-                 : ((float)MATRIX_WIDTH - 3.0f - ((float)random(0, 350) / 100.0f));
-    hero.y = -5.5f;
+                 ? (2.5f + ((float)random(0, 300) / 100.0f))
+                 : ((float)MATRIX_WIDTH - 3.5f - ((float)random(0, 300) / 100.0f));
+    // Start higher on mode entry so the solo large jellyfish appears right away
+    hero.y = immediateIntro ? -1.5f : -5.5f;
     float diagDrift = (0.35f + ((float)random(0, 45) / 100.0f)) * (leftToRight ? 1.0f : -1.0f);
     hero.vx = diagDrift;
     hero.vy = 1.35f + ((float)random(0, 35) / 100.0f);
@@ -93,9 +95,11 @@ static void spawnHeroJelly() {
     hero.colorShift = ((float)random(0, 100) / 100.0f) * 0.35f;
 }
 
-static void initAbyss() {
-    for (int i = 0; i < 256; i++) {
-        sinLUT[i] = sinf((float)i * 0.0245436926f);
+static void resetAbyssIntro() {
+    if (!initialized) {
+        for (int i = 0; i < 256; i++) {
+            sinLUT[i] = sinf((float)i * 0.0245436926f);
+        }
     }
     for (int y = 0; y < MATRIX_HEIGHT; y++) {
         for (int x = 0; x < MATRIX_WIDTH; x++) {
@@ -103,11 +107,10 @@ static void initAbyss() {
             trailTint[y][x] = 0.5f;
         }
     }
-    for (int i = 0; i < NUM_JELLIES; i++) {
-        spawnJelly(jellies[i], i, true);
-    }
-    hero.active = false;
-    heroCooldown = 4.0f;
+    // Always open with a single large jellyfish swimming across on its own
+    introSolo = true;
+    spawnHeroJelly(true);
+    heroCooldown = 0.0f;
     initialized = true;
 }
 
@@ -172,12 +175,15 @@ static void depositGlow(float fx, float fy, float lum, float tint) {
 } // namespace
 
 void drawTheAbyss() {
-    if (!initialized) {
-        initAbyss();
-    }
-
     unsigned long nowMs = millis();
     static unsigned long lastMs = 0;
+
+    // Reset to the solo large-jellyfish opening every time The Abyss is entered
+    if (!initialized || (lastMs != 0 && (nowMs - lastMs) > 600UL)) {
+        resetAbyssIntro();
+        lastMs = nowMs;
+    }
+
     float dt = (lastMs == 0) ? 0.016f : (float)(nowMs - lastMs) * 0.001f;
     if (dt < 0.001f || dt > 0.10f) dt = 0.016f;
     lastMs = nowMs;
@@ -205,10 +211,10 @@ void drawTheAbyss() {
         }
     }
 
-    // Update jellyfish motion & deposit trailing tentacles into the persistent trail buffer
+    // Update jellyfish motion & deposit trailing tentacles (held back during solo opening)
     float rateScale = animated ? 1.0f : (0.55f + smoothEnergy * 2.05f);
     float riseScale = animated ? 1.0f : (0.50f + smoothEnergy * 1.95f);
-    for (int i = 0; i < NUM_JELLIES; i++) {
+    for (int i = 0; i < (introSolo ? 0 : NUM_JELLIES); i++) {
         Jellyfish& j = jellies[i];
         j.pulsePhase += dt * j.pulseRate * rateScale;
         if (j.pulsePhase > 6.2831853f) j.pulsePhase -= 6.2831853f;
@@ -252,7 +258,7 @@ void drawTheAbyss() {
     }
 
     // Render each luminous expanding/contracting jellyfish bell crisp on top of the trails
-    for (int i = 0; i < NUM_JELLIES; i++) {
+    for (int i = 0; i < (introSolo ? 0 : NUM_JELLIES); i++) {
         const Jellyfish& j = jellies[i];
         float contract = 0.5f + 0.5f * sinf(j.pulsePhase);
 
@@ -308,6 +314,16 @@ void drawTheAbyss() {
 
         hero.x += hero.vx * speedMul * dt;
         hero.y += hero.vy * speedMul * dt;
+
+        // Once the opening large jellyfish passes mid-screen, bring in the smaller ones right behind it
+        if (introSolo && (hero.y >= (float)MATRIX_HEIGHT * 0.55f ||
+                          hero.x < -8.0f || hero.x > (float)MATRIX_WIDTH + 8.0f)) {
+            introSolo = false;
+            for (int i = 0; i < NUM_JELLIES; i++) {
+                spawnJelly(jellies[i], i, false);
+                jellies[i].y = -1.2f - (float)i * 2.0f;
+            }
+        }
 
         // Clear once close-up bell AND long trailing tentacles have drifted past the top edge
         if (hero.y > (float)MATRIX_HEIGHT + 15.5f ||

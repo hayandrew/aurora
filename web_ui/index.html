@@ -891,33 +891,89 @@
       }
       .fav-star-btn {
         background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 9px;
         color: var(--text-muted);
-        width: 28px;
-        height: 28px;
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        min-height: 34px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
         flex-shrink: 0;
         padding: 0;
-        transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
+        position: relative;
+        z-index: 2;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+        transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.12s ease;
       }
-      .fav-star-btn:hover {
-        color: #fde047;
-        border-color: rgba(250, 204, 21, 0.45);
-        background: rgba(250, 204, 21, 0.1);
-        transform: scale(1.06);
+      @media (hover: hover) and (pointer: fine) {
+        .fav-star-btn:hover {
+          color: #fde047;
+          border-color: rgba(250, 204, 21, 0.45);
+          background: rgba(250, 204, 21, 0.1);
+          transform: scale(1.06);
+        }
+      }
+      .fav-star-btn:active {
+        transform: scale(0.92);
       }
       .fav-star-btn.is-fav {
         color: #facc15;
-        border-color: rgba(250, 204, 21, 0.5);
-        background: rgba(250, 204, 21, 0.14);
+        border-color: rgba(250, 204, 21, 0.55);
+        background: rgba(250, 204, 21, 0.16);
       }
       .fav-star-btn svg {
-        width: 15px;
-        height: 15px;
+        width: 17px;
+        height: 17px;
+        fill: none;
+        pointer-events: none;
+      }
+      .fav-star-btn.is-fav svg {
+        fill: currentColor;
+      }
+      #fav-reorder-btn {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #fav-reorder-btn[aria-pressed="true"] {
+        color: #fde047;
+        border-color: rgba(250, 204, 21, 0.55);
+        background: rgba(250, 204, 21, 0.16);
+      }
+      .fav-reorder-bar {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+        justify-content: flex-end;
+      }
+      .fav-reorder-bar button {
+        min-width: 44px;
+        min-height: 38px;
+        padding: 6px 12px;
+        font-size: 0.85rem;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      @media (pointer: coarse), (max-width: 768px) {
+        .fav-star-btn {
+          width: 40px;
+          height: 40px;
+          min-width: 40px;
+          min-height: 40px;
+        }
+        .fav-star-btn svg {
+          width: 19px;
+          height: 19px;
+        }
+        .fav-reorder-bar button {
+          min-width: 48px;
+          min-height: 42px;
+        }
       }
       .nav-tile[data-tile="visualizers"] .nav-tile-icon {
         color: #a78bfa;
@@ -1005,7 +1061,90 @@
       .countdown-panel {
         display: flex;
         flex-direction: column;
-        gap: 22px;
+        gap: 12px;
+      }
+
+      .countdown-style-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      @media (max-width: 560px) {
+        .countdown-style-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .countdown-style-card {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        color: var(--text-main);
+        text-align: left;
+        cursor: pointer;
+        transition:
+          border-color 0.2s ease,
+          background-color 0.2s ease,
+          box-shadow 0.2s ease,
+          transform 0.15s ease;
+      }
+
+      .countdown-style-card:hover {
+        background: rgba(255, 255, 255, 0.065);
+        border-color: rgba(255, 255, 255, 0.18);
+      }
+
+      .countdown-style-card:active {
+        transform: scale(0.985);
+      }
+
+      .countdown-style-card.is-selected {
+        border-color: rgba(34, 211, 238, 0.72);
+        background: rgba(6, 182, 212, 0.13);
+        box-shadow: 0 0 22px rgba(6, 182, 212, 0.2);
+      }
+
+      .countdown-style-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 8px;
+      }
+
+      .countdown-style-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.07);
+        color: #67e8f9;
+        flex-shrink: 0;
+      }
+
+      .countdown-style-card.is-selected .countdown-style-icon {
+        background: rgba(6, 182, 212, 0.24);
+        color: #cffafe;
+      }
+
+      .countdown-style-title {
+        font-size: 0.96rem;
+        font-weight: 700;
+        color: var(--text-main);
+      }
+
+      .countdown-style-desc {
+        font-size: 0.76rem;
+        line-height: 1.35;
+        color: var(--text-muted);
       }
 
       .countdown-display-box {
@@ -1013,9 +1152,9 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 10px;
-        padding: 28px 20px;
-        border-radius: 18px;
+        gap: 6px;
+        padding: 14px 16px;
+        border-radius: 14px;
         background: rgba(4, 7, 15, 0.6);
         border: 1px solid rgba(255, 255, 255, 0.08);
         transition:
@@ -1039,10 +1178,10 @@
       .countdown-status-badge {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 4px 12px;
+        gap: 5px;
+        padding: 3px 10px;
         border-radius: 999px;
-        font-size: 0.74rem;
+        font-size: 0.68rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.8px;
@@ -1067,7 +1206,7 @@
       }
 
       .countdown-readout {
-        font-size: clamp(2.6rem, 9vw, 4rem);
+        font-size: clamp(2rem, 7vw, 2.85rem);
         font-weight: 700;
         letter-spacing: 2px;
         line-height: 1.05;
@@ -1084,21 +1223,21 @@
       .countdown-inputs-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
-        gap: 14px;
+        gap: 10px;
       }
 
       .countdown-field {
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        padding: 16px;
-        border-radius: 16px;
+        gap: 6px;
+        padding: 10px 12px;
+        border-radius: 14px;
         background: rgba(4, 7, 15, 0.45);
         border: 1px solid rgba(255, 255, 255, 0.07);
       }
 
       .countdown-field label {
-        font-size: 0.78rem;
+        font-size: 0.7rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.8px;
@@ -1110,17 +1249,17 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 10px;
+        gap: 8px;
       }
 
       .cd-step-btn {
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
         border: 1px solid rgba(255, 255, 255, 0.12);
         background: rgba(255, 255, 255, 0.06);
         color: var(--text-main);
-        font-size: 1.25rem;
+        font-size: 1.1rem;
         font-weight: 600;
         display: inline-flex;
         align-items: center;
@@ -1148,14 +1287,14 @@
       }
 
       .countdown-num-input {
-        width: 74px;
-        height: 46px;
-        border-radius: 12px;
+        width: 60px;
+        height: 36px;
+        border-radius: 10px;
         border: 1px solid rgba(255, 255, 255, 0.14);
         background: rgba(15, 23, 42, 0.75);
         color: var(--text-main);
         font-family: inherit;
-        font-size: 1.45rem;
+        font-size: 1.2rem;
         font-weight: 700;
         text-align: center;
         font-variant-numeric: tabular-nums;
@@ -1176,15 +1315,15 @@
       .countdown-actions {
         display: grid;
         grid-template-columns: 1.35fr 1fr;
-        gap: 12px;
+        gap: 10px;
       }
 
       .cd-action-btn {
-        height: 52px;
-        border-radius: 14px;
+        height: 42px;
+        border-radius: 12px;
         border: 1px solid transparent;
         font-family: inherit;
-        font-size: 1rem;
+        font-size: 0.92rem;
         font-weight: 700;
         display: inline-flex;
         align-items: center;
@@ -1241,9 +1380,9 @@
       .countdown-color-box {
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        padding: 16px;
-        border-radius: 16px;
+        gap: 8px;
+        padding: 11px 14px;
+        border-radius: 14px;
         background: rgba(4, 7, 15, 0.45);
         border: 1px solid rgba(255, 255, 255, 0.07);
       }
@@ -1332,7 +1471,7 @@
 
       .clock-grid {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 14px;
       }
 
@@ -3404,7 +3543,7 @@
             <span id="info-mode-label" class="mode-pill-cat cat-sound"
               >Sound Reactive</span
             >
-            <span id="info-mode" class="mode-pill-name">Blocks</span>
+            <span id="info-mode" class="mode-pill-name">Snowfall</span>
           </button>
           <button
             type="button"
@@ -4020,33 +4159,35 @@
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
               </svg>
             </span>
-            <h2 class="section-title" style="margin: 0">Favorites</h2>
+            <h2 class="section-title topbar-title" style="margin: 0">Favorites</h2>
           </div>
-          <button
-            type="button"
-            class="btn-secondary"
-            id="fav-reorder-btn"
-            onclick="toggleFavReorderMode()"
-            aria-pressed="false"
-            title="Reorder Favorites"
-            style="display:inline-flex; align-items:center; gap:6px; padding:7px 12px; font-size:0.82rem; border-radius:10px;"
-          >
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+          <div class="page-head-actions">
+            <button
+              type="button"
+              class="btn-secondary"
+              id="fav-reorder-btn"
+              onclick="toggleFavReorderMode()"
+              aria-pressed="false"
+              title="Reorder Favorites"
+              style="display:inline-flex; align-items:center; gap:6px; padding:8px 13px; min-height:38px; font-size:0.84rem; border-radius:10px;"
             >
-              <path d="M7 15l5 5 5-5" />
-              <path d="M7 9l5-5 5 5" />
-            </svg>
-            <span>Reorder</span>
-          </button>
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M7 15l5 5 5-5" />
+                <path d="M7 9l5-5 5 5" />
+              </svg>
+              <span>Reorder</span>
+            </button>
+          </div>
         </div>
         <div class="modes-grid" id="modes-container-fav"></div>
         <p id="fav-empty-msg" class="page-subtitle" hidden style="text-align:center; padding: 32px 12px;">
@@ -4759,9 +4900,8 @@
               </span>
               <div class="panel-heading-text">
                 <h1 class="topbar-title" tabindex="-1">Countdown</h1>
-                <span class="page-sub-hint"
-                  >Stacked minutes on top, seconds on bottom &mdash; zooms red
-                  at 10s</span
+                <span class="page-sub-hint" id="countdown-sub-hint"
+                  >Digital or cinematic hourglass &mdash; red zoom, explosion &amp; stop sign</span
                 >
               </div>
             </div>
@@ -4773,6 +4913,107 @@
               title="Active"
               hidden
             ></span>
+          </div>
+
+          <div
+            class="countdown-style-grid"
+            role="radiogroup"
+            aria-label="Countdown timer style"
+          >
+            <button
+              type="button"
+              id="countdown-card-digital"
+              class="countdown-style-card is-selected"
+              role="radio"
+              aria-checked="true"
+              onclick="selectCountdownStyle('digital')"
+            >
+              <div class="countdown-style-card-head">
+                <span class="countdown-style-icon" aria-hidden="true">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="M8 9v6M12 10h.01M12 14h.01M16 9v6" />
+                  </svg>
+                </span>
+              </div>
+              <span class="countdown-style-title">Digital</span>
+              <span class="countdown-style-desc"
+                >Stacked MM/SS digits, red zoom at 10s, explosion &amp; stop sign.</span
+              >
+            </button>
+
+            <button
+              type="button"
+              id="countdown-card-hourglass"
+              class="countdown-style-card"
+              role="radio"
+              aria-checked="false"
+              onclick="selectCountdownStyle('hourglass')"
+            >
+              <div class="countdown-style-card-head">
+                <span class="countdown-style-icon" aria-hidden="true">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M5 2h14" />
+                    <path d="M5 22h14" />
+                    <path d="M6 2v4c0 2.5 3 4.5 6 6-3 1.5-6 3.5-6 6v4" />
+                    <path d="M18 2v4c0 2.5-3 4.5-6 6 3 1.5 6 3.5 6 6v4" />
+                  </svg>
+                </span>
+              </div>
+              <span class="countdown-style-title">Hourglass</span>
+              <span class="countdown-style-desc"
+                >Flowing antialiased sand, red zoom at 5s, explosion &amp; stop sign.</span
+              >
+            </button>
+
+            <button
+              type="button"
+              id="countdown-card-egg"
+              class="countdown-style-card"
+              role="radio"
+              aria-checked="false"
+              onclick="selectCountdownStyle('egg')"
+            >
+              <div class="countdown-style-card-head">
+                <span class="countdown-style-icon" aria-hidden="true">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M12 3c-4 0-7 5.5-7 10.5A7 7 0 0 0 12 21a7 7 0 0 0 7-7.5C19 8.5 16 3 12 3z" />
+                    <path d="M6.2 12.5l3 1.5 2.8-2 2.8 2 3-1.5" />
+                  </svg>
+                </span>
+              </div>
+              <span class="countdown-style-title">Hatching Egg</span>
+              <span class="countdown-style-desc"
+                >Egg cracks open into a random surprise creature, red zoom at 5s, explosion &amp; stop sign.</span
+              >
+            </button>
           </div>
 
           <div class="countdown-display-box" id="countdown-display-box">
@@ -5112,6 +5353,26 @@
             </button>
           </div>
 
+          <div class="switch-container" id="fav-reorder-setting-row">
+            <div>
+              <span class="switch-title" id="fav-reorder-label"
+                >Favorites Order</span
+              >
+              <span class="switch-subtitle"
+                >Customize the display and Auto-Cycle sequence of
+                favorites</span
+              >
+            </div>
+            <button
+              type="button"
+              class="viz-action-btn"
+              id="fav-order-settings-btn"
+              onclick="openFavReorderModal()"
+            >
+              Reorder
+            </button>
+          </div>
+
           <div class="draw-cycle-box disabled" id="draw-cycle-box">
             <div class="draw-cycle-top">
               <div>
@@ -5328,6 +5589,65 @@
           type="button"
           class="viz-action-btn primary"
           onclick="closeVizReorderModal()"
+        >
+          Done
+        </button>
+      </div>
+    </dialog>
+
+    <dialog
+      id="fav-reorder-modal"
+      class="viz-reorder-modal"
+      aria-labelledby="fav-reorder-modal-title"
+      closedby="any"
+    >
+      <div class="viz-modal-header">
+        <div class="viz-modal-title-wrap">
+          <h2 id="fav-reorder-modal-title" class="viz-modal-title">
+            Reorder Favorites
+          </h2>
+          <span class="viz-modal-subtitle"
+            >Drag rows or use arrows to change Favorites &amp; Auto-Cycle
+            order</span
+          >
+        </div>
+        <button
+          type="button"
+          class="viz-modal-close"
+          onclick="closeFavReorderModal()"
+          aria-label="Close reorder favorites modal"
+          title="Close"
+        >
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+          >
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="viz-modal-body">
+        <div class="viz-reorder-list" id="fav-reorder-list"></div>
+      </div>
+      <div class="viz-modal-footer">
+        <button
+          type="button"
+          class="viz-action-btn"
+          id="fav-order-reset-btn"
+          onclick="resetFavoritesOrder()"
+        >
+          Reset Default
+        </button>
+        <button
+          type="button"
+          class="viz-action-btn primary"
+          onclick="closeFavReorderModal()"
         >
           Done
         </button>
@@ -5567,20 +5887,24 @@
           desc: "4-frame retro hedgehog peel-out run cycle that accelerates into a super-sprint with sound.",
         },
         {
-          icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="11" rx="7" ry="6"/><path d="M9.5 8.5a2 2 0 0 1 2.5-1"/><path d="M5 20h14"/></svg>',
-          desc: "Glossy cartoon ball that stretches at high speed, squishes directionally against panel edges, and slowly cycles colors.",
+          icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="9.5" r="4.5"/><circle cx="16" cy="13.5" r="4"/><path d="M4 20h16"/></svg>',
+          desc: "Two colorful glossy balls bouncing with realistic gravity, elastic wall and ball-to-ball collisions, and subtle trails.",
         },
         {
           icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="5"/><circle cx="8.5" cy="14.5" r="5"/><circle cx="15.5" cy="14.5" r="5"/></svg>',
           desc: "Three sweeping Red, Green, and Blue spotlights that blend additively into Yellow, Cyan, Magenta, and White when they cross.",
         },
         {
-          icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4l-2 4v8l2 4"/><path d="M19 4l2 4v8l-2 4"/><line x1="3" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="3"/></svg>',
-          desc: "Cinematic Star Wars TIE Fighters emerging from deep space, firing green twin lasers, and banking past the camera.",
-        },
-        {
           icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="4" y2="15"/><line x1="20" y1="9" x2="20" y2="17"/><line x1="12" y1="3" x2="12" y2="21" stroke-dasharray="2 3"/><circle cx="15" cy="11" r="1.5" fill="currentColor"/></svg>',
           desc: "Autonomous retro arcade Pong with smooth subpixel paddles rallying back and forth and occasional dramatic misses.",
+        },
+        {
+          icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 3.5 18.5 20.5 18.5"/><polygon points="12 8.5 8 15.5 16 15.5"/></svg>',
+          desc: "Floating 3D golden triangular prism tumbling in zero gravity with directional lighting, edge glints, and a soft aura.",
+        },
+        {
+          icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/><circle cx="15" cy="9" r="2.2"/></svg>',
+          desc: "Cinematic zoom-and-scan camera over the MOON ROSE logo, gliding across each arched letter.",
         },
       ];
 
@@ -5755,11 +6079,18 @@
       let vizOrderSaveTimer = null;
       let dragVizPos = -1;
       let clockModeSet = new Set([9, 13, 17, 18, 19, 20]); // Updated dynamically from /api/status?full=1
-      let activeMode = 34; // Blocks default
+      let activeMode = 16; // Snowfall default
       let isAnimatedMode = false; // Global Mute Mic state (independent from Drawing)
       let isDrawingMode = false; // Independent from Animated Mode
       let isCountdownMode = false; // Independent Countdown timer mode
-      let countdownState = "idle"; // "idle" | "running" | "paused" | "exploding"
+      let countdownState = "idle"; // "idle" | "running" | "paused" | "exploding" | "finished"
+      let countdownStyle = "digital"; // "digital" | "hourglass" | "egg"
+
+      function normalizeCountdownStyle(raw) {
+        if (raw === "hourglass") return "hourglass";
+        if (raw === "egg" || raw === "duck") return "egg";
+        return "digital";
+      }
       let countdownRemainingMs = 0;
       let countdownDurationMs = 0;
       let countdownSyncAtMs = 0;
@@ -5791,7 +6122,7 @@
         return clockModeSet.has(idx);
       }
 
-      // Displayed order: uses panel's saved vizOrder (with Blocks-first fallback),
+      // Displayed order: uses panel's saved vizOrder (with Snowfall-first fallback),
       // clock faces in forward enum order (Digital, Analog, Orbit, Ambient, Binary, Border)
       function getDisplayedVisualizerIndices() {
         const list = [];
@@ -5808,10 +6139,10 @@
             list.push(idx);
           }
         }
-        const blocksIdx = modesList.indexOf("Blocks");
-        if (blocksIdx >= 0 && !isClockIdx(blocksIdx) && !seen.has(blocksIdx)) {
-          seen.add(blocksIdx);
-          list.push(blocksIdx);
+        const snowIdx = modesList.indexOf("Snowfall");
+        if (snowIdx >= 0 && !isClockIdx(snowIdx) && !seen.has(snowIdx)) {
+          seen.add(snowIdx);
+          list.push(snowIdx);
         }
         for (let i = modesList.length - 1; i >= 0; i--) {
           if (!isClockIdx(i) && !seen.has(i)) {
@@ -5819,15 +6150,7 @@
             list.push(i);
           }
         }
-        const favs =
-          typeof ensureFavoritesInitialized === "function"
-            ? ensureFavoritesInitialized(modesList)
-            : [];
-        if (favs.length === 0) return list;
-        return [
-          ...favs.filter((idx) => seen.has(idx)),
-          ...list.filter((idx) => !favs.includes(idx)),
-        ];
+        return list;
       }
 
       function sameOrderArrays(a, b) {
@@ -6000,6 +6323,203 @@
         });
       }
 
+      let isReorderingFav = false;
+      let dragFavPos = -1;
+      let favOrderSaveTimer = null;
+
+      function openFavReorderModal() {
+        const modal = document.getElementById("fav-reorder-modal");
+        if (!modal) return;
+        isReorderingFav = true;
+        ensureFavoritesInitialized(modesList);
+        renderFavReorderList();
+        if (!modal.open) {
+          if (typeof modal.showModal === "function") {
+            modal.showModal();
+          } else {
+            modal.setAttribute("open", "");
+          }
+        }
+      }
+
+      function closeFavReorderModal() {
+        const modal = document.getElementById("fav-reorder-modal");
+        if (modal && modal.open) {
+          if (typeof modal.close === "function") {
+            modal.close();
+          } else {
+            modal.removeAttribute("open");
+            onFavReorderModalClosed();
+          }
+        } else {
+          onFavReorderModalClosed();
+        }
+      }
+
+      function onFavReorderModalClosed() {
+        if (!isReorderingFav) return;
+        isReorderingFav = false;
+        if (modesList.length > 0) {
+          renderFavoritesGrid(modesList, uiCache.modeColors || []);
+          updateActiveModeIndicators();
+        }
+      }
+
+      function initFavReorderModal() {
+        const modal = document.getElementById("fav-reorder-modal");
+        if (!modal) return;
+        modal.addEventListener("close", onFavReorderModalClosed);
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) {
+            closeFavReorderModal();
+          }
+        });
+      }
+
+      function scheduleSaveFavOrder() {
+        const favs = ensureFavoritesInitialized(modesList);
+        try {
+          localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favs));
+        } catch (e) {}
+        if (favOrderSaveTimer) clearTimeout(favOrderSaveTimer);
+        if (uiCache.autoCycleFavorites) {
+          const payload = favs.slice();
+          favOrderSaveTimer = setTimeout(() => {
+            postSettings({ favoriteModes: payload });
+          }, 300);
+        }
+      }
+
+      function moveFavOrder(fromPos, toPos) {
+        const favs = ensureFavoritesInitialized(modesList);
+        if (
+          fromPos < 0 ||
+          toPos < 0 ||
+          fromPos >= favs.length ||
+          toPos >= favs.length ||
+          fromPos === toPos
+        ) {
+          return;
+        }
+        const [moved] = favs.splice(fromPos, 1);
+        favs.splice(toPos, 0, moved);
+        renderFavReorderList();
+        scheduleSaveFavOrder();
+      }
+
+      function resetFavoritesOrder() {
+        if (favOrderSaveTimer) {
+          clearTimeout(favOrderSaveTimer);
+          favOrderSaveTimer = null;
+        }
+        const defaults = [];
+        if (Array.isArray(modesList) && modesList.length > 0) {
+          DEFAULT_FAVORITE_NAMES.forEach((name) => {
+            const idx = modesList.findIndex(
+              (m) => m && m.toLowerCase() === name.toLowerCase()
+            );
+            if (idx !== -1 && !defaults.includes(idx)) {
+              defaults.push(idx);
+            }
+          });
+        }
+        favoriteIndices = defaults;
+        try {
+          localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favoriteIndices));
+        } catch (e) {}
+        document.querySelectorAll(".fav-star-btn[data-fav-idx]").forEach((btn) => {
+          const idx = parseInt(btn.getAttribute("data-fav-idx"), 10);
+          const nowFav = favoriteIndices.includes(idx);
+          btn.classList.toggle("is-fav", nowFav);
+          btn.setAttribute("aria-pressed", nowFav ? "true" : "false");
+          btn.title = nowFav ? "Remove from Favorites" : "Add to Favorites";
+          const svg = btn.querySelector("svg");
+          if (svg) svg.setAttribute("fill", nowFav ? "currentColor" : "none");
+        });
+        renderFavReorderList();
+        if (modesList.length > 0) {
+          renderFavoritesGrid(modesList, uiCache.modeColors || []);
+          updateActiveModeIndicators();
+        }
+        if (uiCache.autoCycleFavorites) {
+          postSettings({ favoriteModes: favoriteIndices });
+        }
+      }
+
+      function renderFavReorderList() {
+        const list = document.getElementById("fav-reorder-list");
+        if (!list) return;
+        list.innerHTML = "";
+        const favs = ensureFavoritesInitialized(modesList);
+        if (favs.length === 0) {
+          list.innerHTML = `<p class="page-subtitle" style="text-align:center; padding: 24px 12px; margin: 0;">No favorites yet. Tap the ★ button on any visualizer or clock face to add it here.</p>`;
+          return;
+        }
+
+        favs.forEach((modeIdx, pos) => {
+          const name = modesList[modeIdx] || `Mode ${modeIdx}`;
+          const row = document.createElement("div");
+          row.className = "viz-reorder-item";
+          row.draggable = true;
+          row.dataset.pos = String(pos);
+
+          row.addEventListener("dragstart", (e) => {
+            dragFavPos = pos;
+            row.classList.add("dragging");
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", String(pos));
+            }
+          });
+          row.addEventListener("dragend", () => {
+            dragFavPos = -1;
+            row.classList.remove("dragging");
+            list
+              .querySelectorAll(".drag-over")
+              .forEach((el) => el.classList.remove("drag-over"));
+          });
+          row.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            if (dragFavPos !== -1 && dragFavPos !== pos) {
+              row.classList.add("drag-over");
+            }
+          });
+          row.addEventListener("dragleave", () => {
+            row.classList.remove("drag-over");
+          });
+          row.addEventListener("drop", (e) => {
+            e.preventDefault();
+            row.classList.remove("drag-over");
+            if (dragFavPos !== -1 && dragFavPos !== pos) {
+              moveFavOrder(dragFavPos, pos);
+            }
+          });
+
+          const isCurrent =
+            !isDrawingMode && !isCountdownMode && modeIdx === activeMode;
+          row.innerHTML = `
+                    <span class="viz-reorder-pos">${pos + 1}</span>
+                    <span class="viz-reorder-name">${name}${isCurrent ? ' <span class="active-pill card-active-pill" role="img" aria-label="Active" title="Active" style="margin-left:5px;vertical-align:middle;"></span>' : ""}</span>
+                    <div class="viz-move-btns">
+                        <button type="button" class="viz-move-btn" aria-label="Move ${name} up" ${pos === 0 ? "disabled" : ""}>&#9650;</button>
+                        <button type="button" class="viz-move-btn" aria-label="Move ${name} down" ${pos === favs.length - 1 ? "disabled" : ""}>&#9660;</button>
+                    </div>
+                `;
+          const btns = row.querySelectorAll(".viz-move-btn");
+          btns[0].onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            moveFavOrder(pos, pos - 1);
+          };
+          btns[1].onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            moveFavOrder(pos, pos + 1);
+          };
+          list.appendChild(row);
+        });
+      }
+
       function getDisplayedClockIndices() {
         const list = [];
         for (let i = 0; i < modesList.length; i++) {
@@ -6017,7 +6537,7 @@
         return list;
       }
 
-      // Stepper rotation: visualizers -> populated drawings (if any) -> clocks
+      // Stepper rotation: visualizers -> populated drawings (if any) -> clocks -> countdown panels
       function getStepperSequence() {
         const vizItems = getDisplayedVisualizerIndices().map((idx) => ({
           type: "mode",
@@ -6034,7 +6554,12 @@
           idx,
           page: "clock",
         }));
-        return [...vizItems, ...drawItems, ...clockItems];
+        const countdownItems = ["digital", "hourglass", "egg"].map((style) => ({
+          type: "countdown",
+          style,
+          page: "countdown",
+        }));
+        return [...vizItems, ...drawItems, ...clockItems, ...countdownItems];
       }
 
       function getActiveCategory() {
@@ -6116,6 +6641,7 @@
         countdownRemainingMs: null,
         countdownDurationMs: null,
         countdownUseHue: null,
+        countdownStyle: null,
         countdownHue: null,
         mode: null,
         modeName: null,
@@ -6286,7 +6812,7 @@
             modeValEl.innerText = `Slot ${activeDrawSlot + 1}`;
           } else {
             modeValEl.innerText =
-              uiCache.modeName || modesList[activeMode] || "Blocks";
+              uiCache.modeName || modesList[activeMode] || "Snowfall";
           }
         }
 
@@ -6526,7 +7052,11 @@
 
         let nextItem = null;
         if (isCountdownMode) {
-          nextItem = delta > 0 ? seq[0] : seq[seq.length - 1];
+          const pos = seq.findIndex(
+            (it) => it.type === "countdown" && it.style === countdownStyle,
+          );
+          const curPos = pos >= 0 ? pos : seq.length - 1;
+          nextItem = seq[(curPos + delta + seq.length) % seq.length];
         } else if (isDrawingMode) {
           const pos = seq.findIndex(
             (it) => it.type === "drawing" && it.slot === activeDrawSlot,
@@ -6570,6 +7100,8 @@
 
         if (nextItem.type === "drawing") {
           selectDrawingSlot(nextItem.slot);
+        } else if (nextItem.type === "countdown") {
+          selectCountdownStyle(nextItem.style);
         } else {
           selectMode(nextItem.idx);
         }
@@ -6580,6 +7112,10 @@
           if (nextItem.type === "mode") {
             scrollToAndHighlight(
               document.getElementById(`mode-card-${nextItem.idx}`),
+            );
+          } else if (nextItem.type === "countdown") {
+            scrollToAndHighlight(
+              document.getElementById(`countdown-card-${nextItem.style}`),
             );
           } else {
             const slotBtns = document.querySelectorAll(".draw-slot-btn");
@@ -6773,11 +7309,14 @@
             0,
             parseInt(data.countdownDurationMs, 10) || 0,
           );
+          const nextStyle = normalizeCountdownStyle(data.countdownStyle);
           const prevState = countdownState;
           const stateChanged =
             nextState !== uiCache.countdownState ||
             nextRem !== uiCache.countdownRemainingMs ||
-            nextDur !== uiCache.countdownDurationMs;
+            nextDur !== uiCache.countdownDurationMs ||
+            (data.countdownStyle !== undefined &&
+              nextStyle !== uiCache.countdownStyle);
 
           uiCache.countdownState = nextState;
           uiCache.countdownRemainingMs = nextRem;
@@ -6785,11 +7324,15 @@
           countdownState = nextState;
           countdownRemainingMs = nextRem;
           countdownDurationMs = nextDur;
+          if (data.countdownStyle !== undefined) {
+            uiCache.countdownStyle = nextStyle;
+            countdownStyle = nextStyle;
+          }
           countdownSyncAtMs = Date.now();
 
           if (
             (prevState === "exploding" || prevState === "running") &&
-            nextState === "idle"
+            (nextState === "idle" || nextState === "finished")
           ) {
             countdownInputsDirty = false;
           }
@@ -7151,16 +7694,22 @@
         });
       }
 
-      const FAVORITES_STORAGE_KEY = "aurora_favorites_v3";
+      const FAVORITES_STORAGE_KEY = "aurora_favorites_v4";
+      const LEGACY_FAVORITES_STORAGE_KEYS = [
+        "aurora_favorites_v1",
+        "aurora_favorites_v2",
+        "aurora_favorites_v3",
+      ];
       const DEFAULT_FAVORITE_NAMES = [
+        "Snowfall",
+        "Golden Relic",
         "Blocks",
         "Bioluminescence",
-        "Snowfall",
-        "Hero",
+        "The Abyss",
         "Let There Be Lips",
-        "Dancing Bears",
-        "One Piece",
-        "Hedgehog",
+        "Pong",
+        "Tesla Coil",
+        "Event Horizon",
       ];
       let favoriteIndices = null;
 
@@ -7168,6 +7717,7 @@
         if (favoriteIndices !== null) return favoriteIndices;
         if (!Array.isArray(modes) || modes.length === 0) return [];
         try {
+          LEGACY_FAVORITES_STORAGE_KEYS.forEach((k) => localStorage.removeItem(k));
           const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
@@ -7180,7 +7730,7 @@
           }
         } catch (e) {}
 
-        // First-time default favorites (Blocks first as overall default)
+        // First-time default favorites
         const defaults = [];
         if (Array.isArray(modes) && modes.length > 0) {
           DEFAULT_FAVORITE_NAMES.forEach((name) => {
@@ -7204,7 +7754,13 @@
       }
 
       function toggleFavorite(idx, event) {
-        if (event) event.stopPropagation();
+        if (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.currentTarget && typeof event.currentTarget.blur === "function") {
+            event.currentTarget.blur();
+          }
+        }
         if (!Array.isArray(favoriteIndices)) {
           ensureFavoritesInitialized(modesList);
         }
@@ -7223,6 +7779,8 @@
           btn.classList.toggle("is-fav", nowFav);
           btn.setAttribute("aria-pressed", nowFav ? "true" : "false");
           btn.title = nowFav ? "Remove from Favorites" : "Add to Favorites";
+          const svg = btn.querySelector("svg");
+          if (svg) svg.setAttribute("fill", nowFav ? "currentColor" : "none");
         });
         renderFavoritesGrid(modesList, uiCache.modeColors || []);
         if (uiCache.autoCycleFavorites) {
@@ -7240,7 +7798,10 @@
       }
 
       function moveFavorite(idx, delta, event) {
-        if (event) event.stopPropagation();
+        if (event) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
         const favs = ensureFavoritesInitialized(modesList);
         const pos = favs.indexOf(idx);
         const nextPos = pos + delta;
@@ -7251,7 +7812,7 @@
         try {
           localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favs));
         } catch (e) {}
-        buildModeGrids(modesList, uiCache.modeColors || []);
+        renderFavoritesGrid(modesList, uiCache.modeColors || []);
         if (uiCache.autoCycleFavorites) {
           postSettings({ favoriteModes: favs });
         }
@@ -7275,9 +7836,9 @@
             card.id = `fav-mode-card-${idx}`;
             if (favReorderMode) {
               const bar = document.createElement("div");
-              bar.style.cssText = "display:flex; gap:6px; margin-top:8px; justify-content:flex-end;";
+              bar.className = "fav-reorder-bar";
               bar.onclick = (e) => e.stopPropagation();
-              bar.innerHTML = `<button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.78rem;" ${pos === 0 ? "disabled" : ""} onclick="moveFavorite(${idx}, -1, event)" aria-label="Move up">▲</button><button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.78rem;" ${pos === favs.length - 1 ? "disabled" : ""} onclick="moveFavorite(${idx}, 1, event)" aria-label="Move down">▼</button>`;
+              bar.innerHTML = `<button type="button" class="btn-secondary" ${pos === 0 ? "disabled" : ""} onclick="moveFavorite(${idx}, -1, event)" aria-label="Move up">▲</button><button type="button" class="btn-secondary" ${pos === favs.length - 1 ? "disabled" : ""} onclick="moveFavorite(${idx}, 1, event)" aria-label="Move down">▼</button>`;
               card.appendChild(bar);
             }
             favContainer.appendChild(card);
@@ -7294,7 +7855,12 @@
         card.className = `mode-card ${isClock ? "clock-card" : ""} ${isCardActive ? "active" : ""}`;
         card.setAttribute("role", "button");
         card.setAttribute("tabindex", "0");
-        card.onclick = () => selectMode(idx);
+        card.onclick = (e) => {
+          if (e && e.target && e.target.closest(".fav-star-btn, button, input, .mode-color-controls, .fav-reorder-bar")) {
+            return;
+          }
+          selectMode(idx);
+        };
         card.onkeydown = (e) => {
           if (e.target !== card) return;
           if (e.key === "Enter") {
@@ -7378,13 +7944,7 @@
         const clockContainer = document.getElementById("modes-container-clock");
         if (vizContainer) {
           vizContainer.innerHTML = "";
-          const allViz = getDisplayedVisualizerIndices();
-          const favs = ensureFavoritesInitialized(modes);
-          const orderedViz = [
-            ...favs.filter((idx) => allViz.includes(idx)),
-            ...allViz.filter((idx) => !favs.includes(idx)),
-          ];
-          orderedViz.forEach((idx) => {
+          getDisplayedVisualizerIndices().forEach((idx) => {
             vizContainer.appendChild(
               createModeCard(idx, modes[idx], modeColors, false),
             );
@@ -7543,6 +8103,10 @@
           );
           uiCache.countdownDurationMs = countdownDurationMs;
         }
+        if (data.countdownStyle !== undefined) {
+          countdownStyle = normalizeCountdownStyle(data.countdownStyle);
+          uiCache.countdownStyle = countdownStyle;
+        }
         countdownSyncAtMs = Date.now();
         renderCountdownUI();
         syncCountdownTicker();
@@ -7572,6 +8136,22 @@
         });
       }
 
+      function selectCountdownStyle(style) {
+        const nextStyle = normalizeCountdownStyle(style);
+        const now = Date.now();
+        lastCountdownInteraction = now;
+        lastDrawingModeInteraction = now;
+        countdownStyle = nextStyle;
+        uiCache.countdownStyle = nextStyle;
+        isCountdownMode = true;
+        isDrawingMode = false;
+        uiCache.countdownMode = true;
+        uiCache.drawingMode = false;
+        renderCountdownUI();
+        updateActiveModeIndicators();
+        postCountdownAction({ action: "style", style: nextStyle });
+      }
+
       function enterCountdownMode() {
         const now = Date.now();
         lastCountdownInteraction = now;
@@ -7582,7 +8162,7 @@
         uiCache.drawingMode = false;
         updateActiveModeIndicators();
         renderCountdownUI();
-        postCountdownAction({ action: "enter" });
+        postCountdownAction({ action: "enter", style: countdownStyle });
       }
 
       function syncCountdownTicker() {
@@ -7625,15 +8205,43 @@
           document.getElementById("cd-seconds-inc"),
         ];
 
+        const digitalCard = document.getElementById("countdown-card-digital");
+        const hourglassCard = document.getElementById(
+          "countdown-card-hourglass",
+        );
+        const eggCard = document.getElementById("countdown-card-egg");
+        if (digitalCard) {
+          const isDig = countdownStyle === "digital";
+          digitalCard.classList.toggle("is-selected", isDig);
+          digitalCard.setAttribute("aria-checked", isDig ? "true" : "false");
+        }
+        if (hourglassCard) {
+          const isHg = countdownStyle === "hourglass";
+          hourglassCard.classList.toggle("is-selected", isHg);
+          hourglassCard.setAttribute("aria-checked", isHg ? "true" : "false");
+        }
+        if (eggCard) {
+          const isEgg = countdownStyle === "egg";
+          eggCard.classList.toggle("is-selected", isEgg);
+          eggCard.setAttribute("aria-checked", isEgg ? "true" : "false");
+        }
+
         const liveRem = getLiveCountdownRemainingMs();
         const isRunning = countdownState === "running";
         const isPaused = countdownState === "paused";
         const isExploding = countdownState === "exploding";
+        const isFinished = countdownState === "finished";
+        const isFiveSecZoom =
+          countdownStyle === "hourglass" || countdownStyle === "egg";
+        const urgentWindowMs = isFiveSecZoom ? 5000 : 10000;
         const isUrgent =
-          (isRunning || isPaused) && liveRem > 0 && liveRem <= 10000;
+          (isRunning || isPaused) && liveRem > 0 && liveRem <= urgentWindowMs;
 
         if (displayBox) {
-          displayBox.classList.toggle("is-urgent", isUrgent && !isExploding);
+          displayBox.classList.toggle(
+            "is-urgent",
+            (isUrgent || isFinished) && !isExploding,
+          );
           displayBox.classList.toggle("is-exploding", isExploding);
         }
 
@@ -7642,9 +8250,12 @@
           if (isExploding) {
             statusBadge.classList.add("state-exploding");
             statusBadge.textContent = "Detonating!";
+          } else if (isFinished) {
+            statusBadge.classList.add("state-urgent");
+            statusBadge.textContent = "Stopped";
           } else if (isUrgent && isRunning) {
             statusBadge.classList.add("state-urgent");
-            statusBadge.textContent = "Final 10s";
+            statusBadge.textContent = isFiveSecZoom ? "Final 5s" : "Final 10s";
           } else if (isRunning) {
             statusBadge.classList.add("state-running");
             statusBadge.textContent = "Running";
@@ -7656,13 +8267,23 @@
           }
         }
 
+        const { minutes, seconds } = clampCountdownInputs();
+        const hasInputDuration = minutes > 0 || seconds > 0;
+        const canResume = isPaused && !countdownInputsDirty && liveRem > 0;
+
         if (readout) {
           if (isRunning || isPaused) {
             readout.textContent = formatCountdownMs(liveRem);
+          } else if (isExploding || isFinished) {
+            readout.textContent = "00:00";
+          } else if (hasInputDuration) {
+            readout.textContent = formatCountdownMs(
+              (minutes * 60 + seconds) * 1000,
+            );
           } else {
             readout.textContent = "00:00";
           }
-          if (!isUrgent && !isExploding && countdownUseHue) {
+          if (!isUrgent && !isExploding && !isFinished && countdownUseHue) {
             const [r, g, b] = hueToRgb(countdownHue);
             readout.style.color = `rgb(${r}, ${g}, ${b})`;
           } else {
@@ -7676,10 +8297,6 @@
         stepBtns.forEach((b) => {
           if (b) b.disabled = lockInputs;
         });
-
-        const { minutes, seconds } = clampCountdownInputs();
-        const hasInputDuration = minutes > 0 || seconds > 0;
-        const canResume = isPaused && !countdownInputsDirty && liveRem > 0;
 
         if (toggleBtn) {
           if (isRunning) {
@@ -7777,7 +8394,12 @@
         renderCountdownUI();
         syncCountdownTicker();
         updateActiveModeIndicators();
-        postCountdownAction({ action: "start", minutes, seconds });
+        postCountdownAction({
+          action: "start",
+          minutes,
+          seconds,
+          style: countdownStyle,
+        });
       }
 
       function clearCountdownTimer() {
@@ -9477,6 +10099,7 @@
       // --- Bootstrap ---
       initHeaderNavMenu();
       initVizReorderModal();
+      initFavReorderModal();
       initScrollHeader();
       initClockFormatRadiogroup();
       initTimezoneSelect();

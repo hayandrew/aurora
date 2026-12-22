@@ -73,8 +73,8 @@ namespace SettingsManager {
         Serial.println("[Settings] Loading persisted settings from NVS...");
         preferences.begin("led-viz", false); // read/write mode
 
-        uint8_t mode = preferences.getUChar("mode", (uint8_t)MODE_BLOCKS);
-        if (mode >= MODE_COUNT) mode = (uint8_t)MODE_BLOCKS;
+        uint8_t mode = preferences.getUChar("mode", (uint8_t)MODE_SNOW);
+        if (mode >= MODE_COUNT) mode = (uint8_t)MODE_SNOW;
         uint8_t brightness = preferences.getUChar("brightness", 102);
         bool animMode = preferences.getBool("anim_mode", false);
         bool drawMode = false;

@@ -15,7 +15,7 @@ CRGB leds[NUM_LEDS];
 static bool animatedMode = false;
 static bool drawingMode = false;
 static bool countdownMode = false;
-static VisualizerMode currentMode = MODE_BLOCKS;
+static VisualizerMode currentMode = MODE_SNOW;
 static bool autoCycleEnabled = false;
 static bool autoCycleFavoritesEnabled = false;
 static uint8_t favoriteModes[MODE_COUNT] = {0};
@@ -25,6 +25,7 @@ static bool modeUseHue[MODE_COUNT] = {false};
 static uint16_t modeHue[MODE_COUNT] = {0};
 static bool countdownUseHue = false;
 static uint16_t countdownHue = 180;
+static CountdownStyle countdownStyle = COUNTDOWN_STYLE_DIGITAL;
 static bool clock24Hour = (CLOCK_24_HOUR != 0);
 static String timezoneId = "auto";
 static String timezonePosix = TIMEZONE_POSIX;
@@ -397,11 +398,14 @@ void update() {
             case MODE_SPOTLIGHTS:
                 drawSpotlights();
                 break;
-            case MODE_TIE_FIGHTERS:
-                drawTieFighters();
-                break;
             case MODE_PONG:
                 drawPong();
+                break;
+            case MODE_GOLDEN_RELIC:
+                drawGoldenRelic();
+                break;
+            case MODE_MOON_ROSE:
+                drawMoonRose();
                 break;
             default:
                 FastLED.clear();
@@ -591,10 +595,11 @@ const char* getModeName(VisualizerMode mode) {
         case MODE_BLOCKS:             return "Blocks";
         case MODE_TESLA_COIL:         return "Tesla Coil";
         case MODE_HEDGEHOG:           return "Hedgehog";
-        case MODE_BOUNCY_BALL:        return "Bouncy Ball";
+        case MODE_BOUNCY_BALL:        return "Bouncing Balls";
         case MODE_SPOTLIGHTS:         return "Spotlights";
-        case MODE_TIE_FIGHTERS:       return "TIE Fighters";
         case MODE_PONG:               return "Pong";
+        case MODE_GOLDEN_RELIC:       return "Golden Relic";
+        case MODE_MOON_ROSE:          return "Moon Rose";
         // case MODE_NOISE:              return "Ambient Noise";
         // case MODE_FIRE_PORTAL:        return "Fire Portal";
         // case MODE_SUBSCRIBE:          return "Subscribe";
@@ -749,6 +754,21 @@ void setCountdownHue(uint16_t hue, bool saveToPrefs) {
 
 uint8_t getCountdownFastLEDHue() {
     return hueDegreesToFastLEDHue(countdownHue);
+}
+
+CountdownStyle getCountdownStyle() {
+    return countdownStyle;
+}
+
+const char* getCountdownStyleName() {
+    if (countdownStyle == COUNTDOWN_STYLE_HOURGLASS) return "hourglass";
+    if (countdownStyle == COUNTDOWN_STYLE_EGG)       return "egg";
+    return "digital";
+}
+
+void setCountdownStyle(CountdownStyle style) {
+    countdownStyle = style;
+    Serial.printf("[LED] Countdown Style: %s\n", getCountdownStyleName());
 }
 
 bool isClock24Hour() {

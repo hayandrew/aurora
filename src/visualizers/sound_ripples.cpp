@@ -194,11 +194,9 @@ void drawSoundRipples() {
         activeCount++;
     }
 
-    // 3. Render continuous fluid water surface with multi-drop wave interference
-    // Subtle dark still-water backdrop so ripples glide across a living liquid surface
-    CRGB pondBase = fullColor ? CRGB(1, 3, 7) : CRGB(CHSV(customHue, 240, 7));
+    // 3. Render continuous fluid water surface with multi-drop wave interference over pure black
     if (activeCount == 0) {
-        fill_solid(leds, NUM_LEDS, pondBase);
+        FastLED.clear();
         return;
     }
 
@@ -257,9 +255,9 @@ void drawSoundRipples() {
         for (uint8_t y = 0; y < MATRIX_HEIGHT; y++) {
             float fy = (float)y;
 
-            float accR = (float)pondBase.r;
-            float accG = (float)pondBase.g;
-            float accB = (float)pondBase.b;
+            float accR = 0.0f;
+            float accG = 0.0f;
+            float accB = 0.0f;
             float accCrest = 0.0f; // Tracks wave height for liquid specular highlights & interference
 
             for (int i = 0; i < nActive; i++) {

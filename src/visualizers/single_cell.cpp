@@ -516,16 +516,11 @@ void drawSingleCell() {
     if (simTime > 6283.185f) simTime -= 6283.185f;
     const float t = simTime;
 
-    float bgR = 0.0f, bgG = 6.0f, bgB = 11.0f;
-    if (!fullColor) {
-        CRGB cBg = CHSV(customHue, 240, 8);
-        bgR = cBg.r; bgG = cBg.g; bgB = cBg.b;
-    }
     for (int y = 0; y < MATRIX_HEIGHT; y++) {
         for (int x = 0; x < MATRIX_WIDTH; x++) {
-            fbR[y][x] = bgR;
-            fbG[y][x] = bgG;
-            fbB[y][x] = bgB;
+            fbR[y][x] = 0.0f;
+            fbG[y][x] = 0.0f;
+            fbB[y][x] = 0.0f;
         }
     }
 

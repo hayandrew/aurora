@@ -52,7 +52,8 @@ void drawCountdown();
 void drawHedgehog();
 void drawBouncyBall();
 void drawSpotlights();
-void drawTieFighters();
 void drawPong();
+void drawGoldenRelic();
+void drawMoonRose();
 
 #endif // VISUALIZERS_H
