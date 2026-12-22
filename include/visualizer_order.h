@@ -43,8 +43,6 @@ static const VisualizerMode DEFAULT_VISUALIZER_ORDER[] = {
     MODE_PONG,
     MODE_GOLDEN_RELIC,
     MODE_MOON_ROSE,
-    MODE_NOISE,
-    MODE_FIRE_PORTAL,
 };
 
 static constexpr uint8_t DEFAULT_VISUALIZER_ORDER_COUNT =

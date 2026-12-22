@@ -407,12 +407,6 @@ void update() {
             case MODE_MOON_ROSE:
                 drawMoonRose();
                 break;
-            case MODE_NOISE:
-                drawNoise();
-                break;
-            case MODE_FIRE_PORTAL:
-                drawFirePortal();
-                break;
             default:
                 FastLED.clear();
                 break;
@@ -606,8 +600,6 @@ const char* getModeName(VisualizerMode mode) {
         case MODE_PONG:               return "Pong";
         case MODE_GOLDEN_RELIC:       return "Golden Relic";
         case MODE_MOON_ROSE:          return "Moon Rose";
-        case MODE_NOISE:              return "Ambient Noise";
-        case MODE_FIRE_PORTAL:        return "Fire Portal";
         default:                      return "Unknown";
     }
 }
